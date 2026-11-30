@@ -41,8 +41,16 @@ import {
   setStoneWalkSolid,
 } from '../lib/stoneNoiseMaterial'
 import { prewarmSurfacePrograms } from '../lib/materialBalls'
+import type { SurfaceKind } from '../lib/surfaceMaterial'
 import { createGasHalo, disposeGasHalo, stepGasHalo, type GasHalo } from '../lib/gasHalo'
 import { createGasScape, disposeGasScape, stepGasScape, type GasScape } from '../lib/gasScape'
+import {
+  anatomyClipPlanes,
+  createPlanetAnatomy,
+  disposePlanetAnatomy,
+  stepPlanetAnatomy,
+  type PlanetAnatomy,
+} from '../lib/planetAnatomy'
 import {
   createStoneMaterial,
   createStudioEnvironment,
@@ -207,6 +215,9 @@ type SceneBag = {
   systemTails: Map<string, GasHalo>
   /** Cloud sea + glowing sky while walking a gas giant. */
   gasScape: GasScape | null
+  /** Interior view: cutaway anatomy (layered cut faces, labels). */
+  anatomy: PlanetAnatomy | null
+  anatomyPlanes: THREE.Plane[]
   /** Eye height of the surface walk (higher above a gas giant's cloud deck). */
   surfaceEye: number
   perf: PerfOverlay
@@ -254,8 +265,9 @@ const HOME = {
   target: new THREE.Vector3(0, 0, 0),
 }
 
+/** Interior = anatomy cutaway seen from outside, looking into the removed x>0, z>0 quarter. */
 const INTERIOR_HOME = {
-  position: new THREE.Vector3(0, 0, 0.08),
+  position: new THREE.Vector3(2.75, 1.45, 2.75),
   target: new THREE.Vector3(0, 0, 0),
 }
 
@@ -270,7 +282,7 @@ const _surfaceDir = new THREE.Vector3()
 const _surfaceUp = new THREE.Vector3(0, 1, 0)
 
 const STUDIO_FOV = 40
-const INTERIOR_FOV = 80
+const INTERIOR_FOV = 40
 /** Vertical FOV. ~68° keeps ~100° horizontal on 16:9 without stretched, "steep" side edges. */
 const SURFACE_FOV = 68
 /** Low eye = the planet reads large and the horizon dips only a few degrees. */
@@ -396,16 +408,6 @@ function applyStudioLighting(bag: SceneBag, lighting: LightingParams) {
   bag.renderer.toneMappingExposure = TONE_MAPPING_EXPOSURE
 }
 
-function applyInteriorLighting(bag: SceneBag) {
-  bag.ambient.intensity = 1.05
-  bag.hemi.intensity = 0.4
-  bag.key.intensity = 0.1
-  bag.fill.intensity = 0.06
-  bag.rim.intensity = 0.04
-  bag.interiorLight.intensity = 0.72
-  bag.renderer.toneMappingExposure = TONE_MAPPING_EXPOSURE
-}
-
 /** Surface walk: dim fill, one strong warm sun low on the horizon so relief casts shadow. */
 function applySurfaceLighting(bag: SceneBag, lighting: LightingParams) {
   const k = lighting.key
@@ -428,7 +430,7 @@ function applyLighting(bag: SceneBag, lighting: LightingParams) {
   bag.rock.castShadow = false
   bag.rock.receiveShadow = false
   if (bag.surfaceView) applySurfaceLighting(bag, lighting)
-  else if (bag.interiorView) applyInteriorLighting(bag)
+  else if (bag.interiorView) applyStudioLighting(bag, lighting)
   else applyStudioLighting(bag, lighting)
 }
 
@@ -546,8 +548,8 @@ function setInteriorCamera(bag: SceneBag) {
   bag.controls.enablePan = false
   bag.camera.updateProjectionMatrix()
   snapOrbitControls(bag, INTERIOR_HOME.position, INTERIOR_HOME.target, {
-    min: 0.001,
-    max: 0.15,
+    min: 1.4,
+    max: 12,
   })
 }
 
@@ -1041,6 +1043,24 @@ function applyCameraRig(bag: SceneBag) {
   else setOrbitCamera(bag, false)
 }
 
+/** Interior view: keep the anatomy cutaway in step with the current body and its material. */
+function syncAnatomy(bag: SceneBag, dt: number, kind: SurfaceKind, viewH: number) {
+  if (!bag.interiorView || bag.orbitSystem) {
+    if (bag.anatomy) {
+      disposePlanetAnatomy(bag.anatomy)
+      bag.anatomy = null
+    }
+    return
+  }
+  const key = `${kind}:${bag.rock.geometry.uuid}`
+  if (!bag.anatomy || bag.anatomy.key !== key) {
+    disposePlanetAnatomy(bag.anatomy)
+    bag.anatomy = createPlanetAnatomy(bag.rock.geometry, kind, bag.seed || 1, bag.anatomyPlanes, key)
+    bag.rock.add(bag.anatomy.group)
+  }
+  stepPlanetAnatomy(bag.anatomy, dt, bag.camera, viewH)
+}
+
 /** Gas giant walk: swap the starfield for the cloud sea, glowing haze and fog (and back). */
 function syncGasScape(bag: SceneBag, dt: number, active: boolean) {
   if (!active) {
@@ -1486,6 +1506,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = TONE_MAPPING_EXPOSURE
     renderer.shadowMap.enabled = true
+    // Interior anatomy cutaway clips the stone per material.
+    renderer.localClippingEnabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.autoClear = false
     container.appendChild(renderer.domElement)
@@ -1604,6 +1626,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       collisionDebug: null,
       escapeTail: null,
       gasScape: null,
+      anatomy: null,
+      anatomyPlanes: anatomyClipPlanes(),
       surfaceEye: SURFACE_EYE_HEIGHT,
       systemTails: new Map(),
       perf: createPerfOverlay(container),
@@ -1814,7 +1838,10 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         bag.surfaceView = false
         leaveSurfaceCamera(bag)
       }
-      bag.material.side = on ? THREE.BackSide : THREE.FrontSide
+      // Anatomy cutaway: clip the x>0, z>0 quarter out of the stone (cut faces come from planetAnatomy).
+      bag.material.side = THREE.FrontSide
+      bag.material.clippingPlanes = on ? bag.anatomyPlanes : null
+      bag.material.clipIntersection = on
       bag.material.needsUpdate = true
       if (on) {
         bag.rock.visible = true
@@ -1999,6 +2026,10 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       }
 
       if (!bag.surfaceView && bag.gasScape) syncGasScape(bag, dt, false)
+      {
+        const interiorParams = surfaceBodyRef.current?.planet.params ?? paramsRef.current
+        syncAnatomy(bag, dt, interiorParams.surface?.kind ?? 'rock', container.clientHeight)
+      }
       setStoneWalkSolid(bag.material, bag.surfaceView)
       syncEscapeTails(bag, dt, paramsRef.current, systemBodiesRef.current, container.clientHeight)
 
@@ -2203,6 +2234,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.escapeTail = null
       disposeGasScape(bag.gasScape)
       bag.gasScape = null
+      disposePlanetAnatomy(bag.anatomy)
+      bag.anatomy = null
       for (const tail of bag.systemTails.values()) disposeGasHalo(tail)
       bag.systemTails.clear()
       bag.heatmapMaterial.dispose()
