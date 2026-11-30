@@ -470,8 +470,8 @@ export default function Controls({
           className="controls__btn"
           disabled={landformLayers.length >= LANDFORM_LAYER_MAX}
           onClick={() => {
-            const cycle: LandformKind[] = ['volcano', 'basin', 'cave']
-            const kind = cycle[landformLayers.length % 3] ?? 'volcano'
+            const cycle: LandformKind[] = ['volcano', 'basin', 'cave', 'ridge']
+            const kind = cycle[landformLayers.length % cycle.length] ?? 'volcano'
             const created = createLandformLayer(landformLayers.length + 1, kind)
             onLandformLayersChange([...landformLayers, created])
             setExpandedLandformId(created.id)
