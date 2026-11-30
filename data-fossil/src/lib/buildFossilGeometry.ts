@@ -118,6 +118,41 @@ export type FossilBuildResult = {
   radiusMax: number
 }
 
+/** The four radial displacement terms at one unit-sphere direction (before the radius clamp). */
+export type DisplacementSample = {
+  digit: number
+  fbm: number
+  landform: number
+  grain: number
+}
+
+export const DISPLACEMENT_RADIUS_FLOOR = 0.18
+
+/**
+ * One seeded sampler shared by the mesh builder and the debug layers, so the heatmap /
+ * timelapse show exactly the terms that shaped the rock (not a re-implementation).
+ */
+export function createDisplacementSampler(params: FossilParams) {
+  const seed = hashDigits(params.digits)
+  const regions = buildDigitRegions(params.digits, params.digitStrength)
+  const fbm = createFbm3D(seed, params.fbmOctaves)
+  const grainFbm = createFbm3D((seed ^ 0xa5a5a5a5) >>> 0 || 1, 3, 0.45)
+  const grainScale = params.noiseScale * 6.5
+  const grainAmp = params.normalStrength * 0.04
+  const landformSites = buildLandformSites(seed, params.landformLayers)
+
+  const sample = (dx: number, dy: number, dz: number, out: DisplacementSample): DisplacementSample => {
+    out.fbm =
+      fbm(dx * params.noiseScale, dy * params.noiseScale, dz * params.noiseScale) * params.noiseStrength
+    out.digit = sampleDigitBump(dx, dy, dz, regions)
+    out.grain = grainFbm(dx * grainScale, dy * grainScale, dz * grainScale) * grainAmp
+    out.landform = sampleLandforms(dx, dy, dz, landformSites)
+    return out
+  }
+
+  return { seed, regions, landformSites, sample }
+}
+
 /**
  * Build a rock mesh from an icosahedron by radial displacement.
  * Displacements are always computed from the undeformed unit sphere —
@@ -129,13 +164,8 @@ export function buildFossilGeometry(
   /** Bypass the editor's resolution cap (surface walk needs a denser mesh). */
   opts: { frequency?: number } = {},
 ): FossilBuildResult {
-  const seed = hashDigits(params.digits)
-  const regions = buildDigitRegions(params.digits, params.digitStrength)
-  const fbm = createFbm3D(seed, params.fbmOctaves)
-  const grainFbm = createFbm3D((seed ^ 0xa5a5a5a5) >>> 0 || 1, 3, 0.45)
-  const grainScale = params.noiseScale * 6.5
-  const grainAmp = params.normalStrength * 0.04
-  const landformSites = buildLandformSites(seed, params.landformLayers)
+  const { seed, regions, sample } = createDisplacementSampler(params)
+  const s: DisplacementSample = { digit: 0, fbm: 0, landform: 0, grain: 0 }
 
   const base = createIcosphereGeometry(opts.frequency ?? normalizeMeshResolution(params.detail))
   const positions = base.attributes.position
@@ -158,14 +188,9 @@ export function buildFossilGeometry(
     const dy = y / len
     const dz = z / len
 
-    const noiseDisp =
-      fbm(dx * params.noiseScale, dy * params.noiseScale, dz * params.noiseScale) *
-      params.noiseStrength
-    const digitDisp = sampleDigitBump(dx, dy, dz, regions)
-    const grainDisp = grainFbm(dx * grainScale, dy * grainScale, dz * grainScale) * grainAmp
-    const landDisp = sampleLandforms(dx, dy, dz, landformSites)
-    let r = params.baseRadius + noiseDisp + digitDisp + grainDisp + landDisp
-    r = Math.min(params.radiusMax, Math.max(0.18, r))
+    sample(dx, dy, dz, s)
+    let r = params.baseRadius + s.fbm + s.digit + s.grain + s.landform
+    r = Math.min(params.radiusMax, Math.max(DISPLACEMENT_RADIUS_FLOOR, r))
     if (r < rMin) rMin = r
     if (r > rMax) rMax = r
 

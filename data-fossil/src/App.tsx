@@ -7,6 +7,14 @@ import HomePage from './components/HomePage'
 import OrbitPalette from './components/OrbitPalette'
 import MemoryCard from './components/MemoryCard'
 import ViewportToolbar from './components/ViewportToolbar'
+import DebugPanel from './components/DebugPanel'
+import {
+  DEFAULT_DEBUG,
+  type DebugEvent,
+  type DebugEventKind,
+  type DebugSettings,
+  type TermStats,
+} from './lib/debugLayers'
 import { sanitizeDigits } from './lib/hashDigits'
 import {
   clearHistoryStorage,
@@ -99,6 +107,16 @@ export default function App() {
   const [seed, setSeed] = useState(0)
   const [revision, setRevision] = useState(0)
   const [history, setHistory] = useState<FossilHistoryEntry[]>([])
+  const [debugOpen, setDebugOpen] = useState(false)
+  const [debug, setDebug] = useState<DebugSettings>(DEFAULT_DEBUG)
+  const [debugStats, setDebugStats] = useState<Record<string, TermStats> | null>(null)
+  const [debugEvents, setDebugEvents] = useState<DebugEvent[]>([])
+  const debugEventId = useRef(0)
+
+  const handleDebugEvent = useCallback((kind: DebugEventKind, text: string) => {
+    const id = ++debugEventId.current
+    setDebugEvents((prev) => [...prev, { id, t: Date.now(), kind, text }].slice(-80))
+  }, [])
 
   const isEdit = viewportMode === 'edit'
   const isView = viewportMode === 'view'
@@ -473,6 +491,8 @@ export default function App() {
             particlesPlaying={atmosphere.playing}
             onParticlesPlayingChange={(playing) => handleAtmosphereChange({ playing })}
             onResetView={() => canvasRef.current?.resetView()}
+            debugOpen={debugOpen}
+            onDebugOpenChange={setDebugOpen}
           />
           <div className="app__mode-switch" role="group" aria-label="Viewport mode">
             <button
@@ -529,7 +549,24 @@ export default function App() {
           onBodiesCollide={handleBodiesCollide}
           onSurfaceMemoryPick={setSurfaceMemory}
           onPickCollideTarget={handleConfirmCollideTarget}
+          debug={debug}
+          onDebugEvent={handleDebugEvent}
+          onDebugStats={setDebugStats}
         />
+
+        {debugOpen ? (
+          <DebugPanel
+            settings={debug}
+            onChange={(patch) => setDebug((prev) => ({ ...prev, ...patch }))}
+            stats={debugStats}
+            events={debugEvents}
+            onClearEvents={() => setDebugEvents([])}
+            onPlayTimelapse={() => canvasRef.current?.playTimelapse()}
+            studio={!(orbitSystem && isView) && !(interiorView && isView) && !(surfaceView && isView)}
+            system={orbitSystem && isView}
+            onClose={() => setDebugOpen(false)}
+          />
+        ) : null}
 
         {surfaceView && surfaceMemory ? (
           <aside className="app__memory-card" aria-label="Surface memory">

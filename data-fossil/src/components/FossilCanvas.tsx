@@ -53,6 +53,30 @@ import {
   type FxParticleSystem,
 } from '../lib/fxParticles'
 import { systemMeshKey, type BodyCollision, type SystemBody } from '../lib/systemBodies'
+import {
+  computeDisplacementChannels,
+  createCollisionDebug,
+  createHeatmapMaterial,
+  createPerfOverlay,
+  DEFAULT_DEBUG,
+  disposeCollisionDebug,
+  restoreFinalPositions,
+  startTimelapse,
+  TERM_INFO,
+  TERM_KEYS,
+  tickPerfOverlay,
+  tickTimelapse,
+  TIMELAPSE_STAGES,
+  updateCollisionDebug,
+  writeHeatmapColors,
+  type CollisionDebug,
+  type DebugEventKind,
+  type DebugSettings,
+  type DisplacementChannels,
+  type PerfOverlay,
+  type TermStats,
+  type TimelapseState,
+} from '../lib/debugLayers'
 import type {
   AtmosphereParams,
   DigitRegion,
@@ -72,6 +96,8 @@ export type FossilCanvasHandle = {
   cancelAccretion: () => void
   /** After the surface memory card closes — advance the imprint guide arrow. */
   notifySurfaceMemoryClosed: () => void
+  /** Debug: rebuild the studio rock one displacement term at a time. */
+  playTimelapse: () => void
 }
 
 type FossilCanvasProps = {
@@ -103,6 +129,11 @@ type FossilCanvasProps = {
   /** Active chase pair after Collide with… is confirmed. */
   approachPair?: { moverId: string; targetId: string } | null
   onPickCollideTarget?: (targetId: string) => void
+  /** Visual debug layers (Class 11). */
+  debug?: DebugSettings
+  onDebugEvent?: (kind: DebugEventKind, text: string) => void
+  /** Per-term displacement stats for the current studio rock (null when not computed). */
+  onDebugStats?: (stats: Record<string, TermStats> | null) => void
 }
 
 type SceneBag = {
@@ -149,10 +180,21 @@ type SceneBag = {
   fx: FxParticleSystem | null
   _fxFoot: THREE.Vector3
   _fxClick: THREE.Vector3
+  debugChannels: DisplacementChannels | null
+  heatmapMaterial: THREE.MeshLambertMaterial
+  timelapse: TimelapseState | null
+  timelapseHud: HTMLDivElement
+  collisionDebug: CollisionDebug | null
+  perf: PerfOverlay
+  lastBuildMs: number
 }
 
 type SurfaceFpsState = {
-  yaw: number
+  /**
+   * Walking direction, tangent to the crust. Carried along (re-projected) as the
+   * walker moves, so heading never depends on a world "north" that flips at the poles.
+   */
+  heading: THREE.Vector3
   pitch: number
   keys: Set<string>
   dragging: boolean
@@ -520,18 +562,29 @@ function raycastSurface(
   return true
 }
 
+/** Some tangent direction at `up` (used only to seed or rescue a degenerate heading). */
+function seedSurfaceHeading(up: THREE.Vector3, out: THREE.Vector3) {
+  const right = _surfaceR.crossVectors(_surfaceUp, up)
+  if (right.lengthSq() < 1e-8) right.set(1, 0, 0).cross(up)
+  right.normalize()
+  return out.crossVectors(up, right).normalize()
+}
+
+/**
+ * Re-project `heading` onto the tangent plane of `up` (parallel transport for small
+ * steps), then build the pitched look forward / right from it.
+ */
 function surfaceLookBasis(
   up: THREE.Vector3,
-  yaw: number,
+  heading: THREE.Vector3,
   pitch: number,
   outForward: THREE.Vector3,
   outRight: THREE.Vector3,
 ) {
-  outRight.crossVectors(_surfaceUp, up)
-  if (outRight.lengthSq() < 1e-8) outRight.set(1, 0, 0).cross(up)
-  outRight.normalize()
-  outForward.crossVectors(up, outRight).normalize()
-  outForward.applyAxisAngle(up, yaw)
+  heading.addScaledVector(up, -heading.dot(up))
+  if (heading.lengthSq() < 1e-8) seedSurfaceHeading(up, heading)
+  heading.normalize()
+  outForward.copy(heading)
   outRight.crossVectors(outForward, up).normalize()
   outForward.applyAxisAngle(outRight, pitch).normalize()
   outRight.crossVectors(outForward, up).normalize()
@@ -569,7 +622,7 @@ function applySurfacePose(bag: SceneBag, snap = false) {
   }
 
   updateSurfaceCamUp(fps, snap)
-  surfaceLookBasis(fps.camUp, fps.yaw, fps.pitch, _surfaceF, _surfaceR)
+  surfaceLookBasis(fps.camUp, fps.heading, fps.pitch, _surfaceF, _surfaceR)
   bag.camera.position.copy(fps.foot).addScaledVector(fps.camUp, SURFACE_EYE_HEIGHT)
   bag.camera.up.copy(fps.camUp)
   bag.camera.lookAt(_surfaceV.copy(bag.camera.position).add(_surfaceF))
@@ -579,7 +632,7 @@ function applySurfacePose(bag: SceneBag, snap = false) {
 function initSurfaceFps(bag: SceneBag, seekDir?: THREE.Vector3 | null) {
   if (!bag.surfaceFps) {
     bag.surfaceFps = {
-      yaw: 0,
+      heading: new THREE.Vector3(0, 0, -1),
       pitch: -0.12,
       keys: new Set(),
       dragging: false,
@@ -607,19 +660,8 @@ function initSurfaceFps(bag: SceneBag, seekDir?: THREE.Vector3 | null) {
     pickSurfaceFoot(bag.rock.geometry, fps.foot, fps.up)
   }
   updateSurfaceCamUp(fps, true)
-  // Face roughly outward / horizon
-  surfaceLookBasis(fps.camUp, 0, 0, _surfaceF, _surfaceR)
-  const desired = _surfaceV.copy(_surfaceF)
-  desired.addScaledVector(fps.camUp, -desired.dot(fps.camUp))
-  if (desired.lengthSq() > 1e-8) {
-    const ref = _surfaceR.crossVectors(_surfaceUp, fps.camUp)
-    if (ref.lengthSq() < 1e-8) ref.set(1, 0, 0).cross(fps.camUp)
-    ref.normalize()
-    const north = _surfaceF.crossVectors(fps.camUp, ref).normalize()
-    fps.yaw = Math.atan2(desired.dot(ref), desired.dot(north))
-  } else {
-    fps.yaw = 0
-  }
+  // Face along the local "north" tangent to start; after that heading is carried, not recomputed.
+  seedSurfaceHeading(fps.camUp, fps.heading)
 }
 
 function setSurfaceCamera(bag: SceneBag, seekDir?: THREE.Vector3 | null) {
@@ -646,7 +688,7 @@ function stepSurfaceFps(bag: SceneBag, dt: number) {
   if (fps.keys.has('KeyA') || fps.keys.has('KeyQ')) strafe -= 1
 
   if (forward !== 0 || strafe !== 0) {
-    surfaceLookBasis(fps.camUp, fps.yaw, fps.pitch, _surfaceF, _surfaceR)
+    surfaceLookBasis(fps.camUp, fps.heading, fps.pitch, _surfaceF, _surfaceR)
     _surfaceMove.copy(_surfaceF).addScaledVector(fps.camUp, -_surfaceF.dot(fps.camUp))
     if (_surfaceMove.lengthSq() > 1e-8) _surfaceMove.normalize()
     else _surfaceMove.set(0, 0, 0)
@@ -960,6 +1002,69 @@ function applyCameraRig(bag: SceneBag) {
   else setOrbitCamera(bag, false)
 }
 
+/** Heatmap / timelapse only make sense on the studio fossil (not system bodies, interior or walk). */
+function studioDebugOk(bag: SceneBag) {
+  return !bag.orbitSystem && !bag.interiorView && !bag.surfaceView && bag.surfaceBodyId === null
+}
+
+/**
+ * Pick the rock's material: the vertex-colour heatmap while a heatmap channel or timelapse is
+ * active, otherwise the stone shader. Channels are re-sampled lazily after each rebuild.
+ */
+function applyDebugMaterial(
+  bag: SceneBag,
+  debug: DebugSettings,
+  params: FossilParams,
+  onStats?: (stats: Record<string, TermStats> | null) => void,
+) {
+  const tl = bag.timelapse
+  const tlStage = tl ? TIMELAPSE_STAGES[tl.stage] : null
+  const tlColoring = tl !== null && tl.stage < TIMELAPSE_STAGES.length - 1
+  const wantHeat = studioDebugOk(bag) && (debug.heatmap !== 'off' || tlColoring)
+
+  if (wantHeat && !bag.debugChannels) {
+    bag.debugChannels = computeDisplacementChannels(params, bag.rock.geometry)
+    onStats?.(bag.debugChannels?.stats ?? null)
+  }
+  if (!wantHeat || !bag.debugChannels) {
+    if (bag.rock.material !== bag.material) bag.rock.material = bag.material
+    return
+  }
+  const channel = tlColoring ? (tlStage?.term ?? 'dominant') : debug.heatmap
+  if (channel === 'off') return
+  writeHeatmapColors(bag.rock.geometry, bag.debugChannels, channel)
+  bag.heatmapMaterial.wireframe = bag.material.wireframe
+  if (bag.rock.material !== bag.heatmapMaterial) bag.rock.material = bag.heatmapMaterial
+}
+
+function renderTimelapseHud(bag: SceneBag) {
+  const tl = bag.timelapse
+  const hud = bag.timelapseHud
+  if (!tl) {
+    hud.hidden = true
+    return
+  }
+  hud.hidden = false
+  const stage = TIMELAPSE_STAGES[tl.stage]!
+  const steps = TIMELAPSE_STAGES.map((s, i) => {
+    const cls = i < tl.stage ? 'done' : i === tl.stage ? 'on' : ''
+    const dot = s.term ? TERM_INFO[s.term].color : '#888'
+    return `<li class="${cls}"><i style="background:${dot}"></i>${s.title.split(' · ')[0]}</li>`
+  }).join('')
+  const share = stage.term ? tl.ch.stats[stage.term].share : 0
+  const formula = stage.term
+    ? `<div class="fossil-timelapse__formula">${TERM_INFO[stage.term].formula}` +
+      (share < 0.005 ? ' · <em>inactive — contributes 0% of relief</em>' : ` · ${(share * 100).toFixed(0)}% of relief`) +
+      `</div>`
+    : ''
+  const weights = TERM_KEYS.map((k) => `${k} ${tl.weights[k].toFixed(2)}`).join(' · ')
+  hud.innerHTML =
+    `<div class="fossil-timelapse__title">Stage ${tl.stage + 1}/${TIMELAPSE_STAGES.length} — ${stage.title}</div>` +
+    formula +
+    `<ol class="fossil-timelapse__steps">${steps}</ol>` +
+    `<div class="fossil-timelapse__weights">r = base + Σ wₖ·termₖ  ·  ${weights}</div>`
+}
+
 const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function FossilCanvas(
   {
     params,
@@ -982,6 +1087,9 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     collideSelectMoverId = null,
     approachPair = null,
     onPickCollideTarget,
+    debug = DEFAULT_DEBUG,
+    onDebugEvent,
+    onDebugStats,
   },
   ref,
 ) {
@@ -1006,6 +1114,9 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
   const collideSelectMoverIdRef = useRef(collideSelectMoverId)
   const approachPairRef = useRef(approachPair)
   const onPickCollideTargetRef = useRef(onPickCollideTarget)
+  const debugRef = useRef(debug)
+  const onDebugEventRef = useRef(onDebugEvent)
+  const onDebugStatsRef = useRef(onDebugStats)
   const orbitPickRaycaster = useRef(new THREE.Raycaster())
   const orbitPickNdc = useRef(new THREE.Vector2())
 
@@ -1078,6 +1189,18 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
   useEffect(() => {
     wireframeRef.current = wireframe
   }, [wireframe])
+  useEffect(() => {
+    onDebugEventRef.current = onDebugEvent
+    onDebugStatsRef.current = onDebugStats
+  }, [onDebugEvent, onDebugStats])
+  useEffect(() => {
+    debugRef.current = debug
+    const bag = bagRef.current
+    if (!bag) return
+    applyDebugMaterial(bag, debug, paramsRef.current, onDebugStatsRef.current)
+    bag.perf.el.hidden = !debug.perfOverlay
+    if (bag.collisionDebug) bag.collisionDebug.group.visible = debug.collisionRadii
+  }, [debug])
 
   useImperativeHandle(ref, () => ({
     resetView: () => {
@@ -1108,6 +1231,11 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       const solarVisible = bag.solar?.root.visible ?? false
       const atmoWas = bag.atmosphere?.points.visible ?? false
       if (bag.atmosphere) bag.atmosphere.points.visible = false
+      // Library thumbs always show the stone, never a debug heatmap.
+      const rockMat = bag.rock.material
+      bag.rock.material = bag.material
+      const collisionVis = bag.collisionDebug?.group.visible ?? false
+      if (bag.collisionDebug) bag.collisionDebug.group.visible = false
       if (wasOrbit && bag.solar) {
         bag.solar.root.visible = false
         bag.rock.visible = true
@@ -1121,6 +1249,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         data = null
       }
       if (bag.atmosphere) bag.atmosphere.points.visible = atmoWas
+      bag.rock.material = rockMat
+      if (bag.collisionDebug) bag.collisionDebug.group.visible = collisionVis
       if (wasOrbit && bag.solar) {
         bag.solar.root.visible = solarVisible
         bag.rock.visible = false
@@ -1156,6 +1286,24 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       if (!bag) return
       advanceSurfaceGuideAfterClose(bag, surfaceBodyRef.current)
       updateSurfaceGuideArrow(bag, surfaceBodyRef.current)
+    },
+    playTimelapse: () => {
+      const bag = bagRef.current
+      if (!bag) return
+      if (!studioDebugOk(bag)) {
+        onDebugEventRef.current?.('timelapse', 'Timelapse needs the studio rock (leave system / interior / surface).')
+        return
+      }
+      if (bag.timelapse) restoreFinalPositions(bag.rock.geometry, bag.timelapse.ch)
+      const ch = bag.debugChannels ?? computeDisplacementChannels(paramsRef.current, bag.rock.geometry)
+      if (!ch) return
+      bag.debugChannels = ch
+      onDebugStatsRef.current?.(ch.stats)
+      bag.timelapse = startTimelapse(ch)
+      onDebugEventRef.current?.(
+        'timelapse',
+        `Timelapse start · ${ch.count} verts · terms re-sampled in ${ch.sampleMs.toFixed(1)} ms`,
+      )
     },
   }))
 
@@ -1286,7 +1434,21 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       fx: null,
       _fxFoot: new THREE.Vector3(),
       _fxClick: new THREE.Vector3(),
+      debugChannels: null,
+      heatmapMaterial: createHeatmapMaterial(),
+      timelapse: null,
+      timelapseHud: Object.assign(document.createElement('div'), {
+        className: 'fossil-timelapse',
+        hidden: true,
+      }),
+      collisionDebug: null,
+      perf: createPerfOverlay(container),
+      lastBuildMs: 0,
     }
+    container.appendChild(bag.timelapseHud)
+    bag.perf.el.hidden = !debugRef.current.perfOverlay
+    // Several renders per frame (cosmos, scene, axes inset): count them all, reset once per frame.
+    renderer.info.autoReset = false
     bag.fx = createFxParticleSystem()
     bag.scene.add(bag.fx.root)
     bagRef.current = bag
@@ -1338,6 +1500,10 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         })
         bag.seed = built.seed
         bag.surfaceBodyId = focus.id
+        bag.timelapse = null
+        bag.debugChannels = null
+        renderTimelapseHud(bag)
+        bag.rock.material = bag.material
         disposeStudioAtmosphere(bag)
         bag.mappingGroup.visible = false
         if (bag.surfaceView) {
@@ -1362,10 +1528,22 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.surfaceBodyId = null
       const p = paramsRef.current
       const prev = bag.rock.geometry
+      const buildT0 = performance.now()
       // Walking the plain fossil too: dense mesh so a low eye does not see big flat facets.
       const { geometry, seed, regions, radiusMin, radiusMax } = buildFossilGeometry(
         p,
         bag.surfaceView ? { frequency: SURFACE_MESH_DETAIL } : undefined,
+      )
+      bag.lastBuildMs = performance.now() - buildT0
+      bag.timelapse = null
+      bag.debugChannels = null
+      onDebugStatsRef.current?.(null)
+      renderTimelapseHud(bag)
+      onDebugEventRef.current?.(
+        'build',
+        `Build "${p.digits}" → seed ${seed} · ${geometry.getAttribute('position').count} verts · ` +
+          `${(geometry.index?.count ?? 0) / 3} tris · r ${radiusMin.toFixed(2)}–${radiusMax.toFixed(2)} · ` +
+          `${bag.lastBuildMs.toFixed(1)} ms`,
       )
       bag.rock.geometry = geometry
       bag.rock.userData.denseSurface = bag.surfaceView
@@ -1384,6 +1562,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         bag.mappingGroup.visible = false
       }
       if (bag.surfaceView) setSurfaceCamera(bag)
+      applyDebugMaterial(bag, debugRef.current, p, onDebugStatsRef.current)
     }
 
     const rebuildSolar = () => {
@@ -1408,8 +1587,19 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.collisionLockUntil = performance.now() + 700
     }
 
+    const syncDebugAfterView = (what: string, on: boolean, was: boolean) => {
+      applyDebugMaterial(bag, debugRef.current, paramsRef.current, onDebugStatsRef.current)
+      if (on !== was) onDebugEventRef.current?.('view', `${what} ${on ? 'on' : 'off'}`)
+    }
+
     const applyOrbitSystem = (on: boolean) => {
+      const was = bag.orbitSystem
       bag.orbitSystem = on
+      if (on && bag.timelapse) {
+        restoreFinalPositions(bag.rock.geometry, bag.timelapse.ch)
+        bag.timelapse = null
+        renderTimelapseHud(bag)
+      }
       if (on) {
         bag.interiorView = false
         bag.surfaceView = false
@@ -1445,10 +1635,14 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         applyLighting(bag, lightingRef.current)
         applyCameraRig(bag)
         if (showMappingRef.current && !isLookAroundView(bag)) rebuild()
+        disposeCollisionDebug(bag.collisionDebug)
+        bag.collisionDebug = null
       }
+      syncDebugAfterView('Stellar system', on, was)
     }
 
     const applyInteriorView = (on: boolean) => {
+      const was = bag.interiorView
       bag.interiorView = on
       if (on) {
         bag.surfaceView = false
@@ -1473,9 +1667,11 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         if (showMappingRef.current && !bag.orbitSystem && !bag.surfaceView) rebuild()
         else if (!bag.orbitSystem && !bag.surfaceView && !surfaceBodyRef.current) rebuild()
       }
+      syncDebugAfterView('Interior', on, was)
     }
 
     const applySurfaceView = (on: boolean) => {
+      const was = bag.surfaceView
       bag.surfaceView = on
       if (on) {
         bag.interiorView = false
@@ -1501,6 +1697,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         if (showMappingRef.current && !bag.orbitSystem && !bag.interiorView) rebuild()
         else if (!bag.orbitSystem && !surfaceBodyRef.current) rebuild()
       }
+      syncDebugAfterView('Surface walk', on, was)
     }
 
     rebuild()
@@ -1512,6 +1709,9 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     const animate = () => {
       frame = requestAnimationFrame(animate)
       const dt = bag.clock.getDelta()
+      bag.renderer.info.reset()
+      const dbg = debugRef.current
+      const nameOf = (id: string) => systemBodiesRef.current.find((b) => b.id === id)?.label ?? id.slice(-4)
 
       if (bag.orbitSystem && bag.solar) {
         if (bag.accretion) {
@@ -1524,6 +1724,10 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
           )
           if (done) {
             const collision = bag.accretion.collision
+            onDebugEventRef.current?.(
+              'merge',
+              `Merge done · ${nameOf(collision.survivorId)} absorbed ${nameOf(collision.absorbedId)} → impact scar added`,
+            )
             disposeAccretionAnim(bag.accretion)
             bag.accretion = null
             bag.collisionLockUntil = performance.now() + 900
@@ -1548,6 +1752,12 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
             const survivorPlanet = bag.solar.planets.find((p) => p.id === collision.survivorId)
             const absorbedPlanet = bag.solar.planets.find((p) => p.id === collision.absorbedId)
             if (survivorBody && absorbedBody && survivorPlanet && absorbedPlanet) {
+              onDebugEventRef.current?.(
+                'collision',
+                `HIT ${survivorBody.label} ← ${absorbedBody.label} · reach ${(survivorPlanet.collisionRadius + absorbedPlanet.collisionRadius).toFixed(2)}` +
+                  ` · angle ${collision.impactAngleDeg ?? '?'}° · v ${collision.impactSpeed ?? '?'}` +
+                  ` · survivor by score (sources×10 + scars×3 + size)`,
+              )
               // Freeze React list until the visible merge finishes.
               bag.collisionLockUntil = Number.POSITIVE_INFINITY
               bag.accretion = startAccretionAnim(
@@ -1562,7 +1772,40 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
             }
           }
         }
+        if (dbg.collisionRadii || dbg.eventLog) {
+          if (!bag.collisionDebug) {
+            bag.collisionDebug = createCollisionDebug()
+            bag.scene.add(bag.collisionDebug.group)
+          }
+          bag.collisionDebug.group.visible = dbg.collisionRadii
+          const notes = updateCollisionDebug(bag.collisionDebug, bag.solar, nameOf)
+          for (const n of notes) {
+            onDebugEventRef.current?.(
+              'approach',
+              `Approach ${n.a} ↔ ${n.b} · d ${n.dist.toFixed(2)} / reach ${n.reach.toFixed(2)} = ${n.ratio.toFixed(2)}`,
+            )
+          }
+        } else if (bag.collisionDebug) {
+          disposeCollisionDebug(bag.collisionDebug)
+          bag.collisionDebug = null
+        }
       } else {
+        if (bag.timelapse) {
+          const tl = bag.timelapse
+          const { began, done } = tickTimelapse(tl, bag.rock.geometry, dt)
+          if (done) {
+            restoreFinalPositions(bag.rock.geometry, tl.ch)
+            bag.timelapse = null
+            onDebugEventRef.current?.('timelapse', 'Timelapse done · final mesh restored bit-exact')
+            applyDebugMaterial(bag, dbg, paramsRef.current, onDebugStatsRef.current)
+          } else if (began !== null) {
+            const st = TIMELAPSE_STAGES[began]!
+            const share = st.term ? ` · ${(tl.ch.stats[st.term].share * 100).toFixed(0)}% of relief` : ''
+            onDebugEventRef.current?.('timelapse', `Stage ${began + 1}: ${st.title}${share}`)
+            applyDebugMaterial(bag, dbg, paramsRef.current, onDebugStatsRef.current)
+          }
+          renderTimelapseHud(bag)
+        }
         if (bag.viewportMode === 'view' && !isLookAroundView(bag)) {
           bag.rock.rotation.y += dt * VIEW_SPIN_RAD_PER_SEC
         }
@@ -1614,6 +1857,29 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         bag.renderer.render(bag.axesCorner.scene, bag.axesCorner.camera)
         bag.renderer.setScissorTest(false)
         bag.renderer.setViewport(0, 0, w, h)
+      }
+
+      if (dbg.perfOverlay) {
+        const info = bag.renderer.info
+        tickPerfOverlay(
+          bag.perf,
+          dt,
+          {
+            calls: info.render.calls,
+            triangles: info.render.triangles,
+            points: info.render.points,
+            lines: info.render.lines,
+            geometries: info.memory.geometries,
+            textures: info.memory.textures,
+          },
+          [
+            { label: 'Rock verts', value: `${bag.rock.geometry.getAttribute('position')?.count ?? 0}` },
+            { label: 'Last build', value: `${bag.lastBuildMs.toFixed(1)} ms` },
+            { label: 'Atmosphere pts', value: `${bag.atmosphere?.count ?? 0}` },
+            { label: 'FX particles', value: `${bag.fx?.count ?? 0}` },
+            { label: 'Planets', value: `${bag.solar?.planets.length ?? 0}` },
+          ],
+        )
       }
     }
     animate()
@@ -1674,7 +1940,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         const dy = e.clientY - fps.lastY
         fps.lastX = e.clientX
         fps.lastY = e.clientY
-        fps.yaw -= dx * SURFACE_LOOK_SENS
+        fps.heading.applyAxisAngle(fps.camUp, -dx * SURFACE_LOOK_SENS)
         fps.pitch = Math.min(
           SURFACE_PITCH_MAX,
           Math.max(SURFACE_PITCH_MIN, fps.pitch - dy * SURFACE_LOOK_SENS),
@@ -1741,6 +2007,11 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         bag.accretion = null
       }
       disposeFxParticleSystem(bag.fx)
+      disposeCollisionDebug(bag.collisionDebug)
+      bag.collisionDebug = null
+      bag.heatmapMaterial.dispose()
+      bag.timelapseHud.remove()
+      bag.perf.el.remove()
       cosmos.dispose()
       bag.fx = null
       clearSolar(bag)
@@ -1788,6 +2059,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     const bag = bagRef.current
     if (!bag) return
     bag.material.wireframe = wireframe
+    bag.heatmapMaterial.wireframe = wireframe
     setSolarSystemWireframe(bag.solar, wireframe)
     syncAtmosphere(bag, wireframe)
     if (bag.orbitSystem) {
