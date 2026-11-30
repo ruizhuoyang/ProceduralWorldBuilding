@@ -44,6 +44,13 @@ import {
 } from './lib/types'
 import { defaultLandformLayers, normalizeLandformLayers } from './lib/landforms'
 import {
+  DEFAULT_SURFACE,
+  normalizeSurface,
+  surfacePreset,
+  type SurfaceKind,
+  type SurfaceMaterial,
+} from './lib/surfaceMaterial'
+import {
   DEFAULT_ORBIT_SYSTEM,
   defaultPlanetOrbit,
   loadOrbitSystem,
@@ -85,6 +92,7 @@ export default function App() {
   const [detail, setDetail] = useState(DEFAULT_FOSSIL_PARAMS.detail)
   const [landformLayers, setLandformLayers] = useState<LandformLayer[]>(() => defaultLandformLayers())
   const [normalStrength, setNormalStrength] = useState(DEFAULT_FOSSIL_PARAMS.normalStrength)
+  const [surface, setSurface] = useState<SurfaceMaterial>(() => ({ ...DEFAULT_SURFACE }))
   const [lighting, setLighting] = useState<LightingParams>(DEFAULT_LIGHTING)
   const [atmosphere, setAtmosphere] = useState<AtmosphereParams>(DEFAULT_ATMOSPHERE)
   const [wireframe, setWireframe] = useState(false)
@@ -172,8 +180,10 @@ export default function App() {
       fbmOctaves: normalizeOctaves(fbmOctaves),
       normalStrength,
       landformLayers: normalizeLandformLayers(landformLayers),
+      surface,
     }),
     [
+      surface,
       appliedDigits,
       noiseStrength,
       noiseScale,
@@ -207,12 +217,28 @@ export default function App() {
     setDetail(DEFAULT_FOSSIL_PARAMS.detail)
     setLandformLayers(defaultLandformLayers())
     setNormalStrength(DEFAULT_FOSSIL_PARAMS.normalStrength)
+    setSurface({ ...DEFAULT_SURFACE })
     setLighting({ ...DEFAULT_LIGHTING })
     setAtmosphere({ ...DEFAULT_ATMOSPHERE })
     setWireframe(false)
     setShowMapping(false)
     bumpRevision()
     canvasRef.current?.resetView()
+  }
+
+  /** Swap the whole material like a render package: BSDF + formation channels + its palette. */
+  const handleSurfacePreset = (kind: SurfaceKind) => {
+    const preset = surfacePreset(kind)
+    setSurface({ ...preset.material })
+    setStoneColors([...preset.colors])
+    setColorAlts([...preset.colorAlts])
+    setHeightBlend(preset.heightBlend)
+    bumpRevision()
+  }
+
+  const handleSurfaceChange = (patch: Partial<SurfaceMaterial>) => {
+    setSurface((prev) => normalizeSurface({ ...prev, ...patch }))
+    bumpRevision()
   }
 
   const handleLightingChange = (patch: Partial<LightingParams>) => {
@@ -244,6 +270,7 @@ export default function App() {
         fbmOctaves: normalizeOctaves(fbmOctaves),
         normalStrength,
         landformLayers: normalizeLandformLayers(landformLayers),
+        surface: { ...surface },
       },
       lighting: { ...lighting },
       atmosphere: { ...atmosphere },
@@ -290,6 +317,7 @@ export default function App() {
     setDetail(normalizeMeshResolution(entry.params.detail))
     setLandformLayers(normalizeLandformLayers(entry.params.landformLayers))
     setNormalStrength(entry.params.normalStrength)
+    setSurface(normalizeSurface(entry.params.surface))
     setLighting(normalizeLighting(entry.lighting))
     setAtmosphere(normalizeAtmosphere(entry.atmosphere))
     bumpRevision()
@@ -776,6 +804,9 @@ export default function App() {
           onHeightBlendChange={(v) => commitParam(() => setHeightBlend(v))}
           normalStrength={normalStrength}
           onNormalStrengthChange={(v) => commitParam(() => setNormalStrength(v))}
+          surface={surface}
+          onSurfacePreset={handleSurfacePreset}
+          onSurfaceChange={handleSurfaceChange}
           lighting={lighting}
           onLightingChange={handleLightingChange}
           atmosphere={atmosphere}

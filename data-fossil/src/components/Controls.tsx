@@ -40,6 +40,8 @@ import {
   type LandformKind,
 } from '../lib/landforms'
 import { FieldLabel, PaletteSelect, SwitchRow } from './paletteUi'
+import SurfacePalette from './SurfacePalette'
+import type { SurfaceKind, SurfaceMaterial } from '../lib/surfaceMaterial'
 import './Controls.css'
 
 export type ControlsProps = {
@@ -69,6 +71,9 @@ export type ControlsProps = {
   onHeightBlendChange: (v: number) => void
   normalStrength: number
   onNormalStrengthChange: (v: number) => void
+  surface: SurfaceMaterial
+  onSurfacePreset: (kind: SurfaceKind) => void
+  onSurfaceChange: (patch: Partial<SurfaceMaterial>) => void
   lighting: LightingParams
   onLightingChange: (patch: Partial<LightingParams>) => void
   atmosphere: AtmosphereParams
@@ -128,6 +133,9 @@ export default function Controls({
   onHeightBlendChange,
   normalStrength,
   onNormalStrengthChange,
+  surface,
+  onSurfacePreset,
+  onSurfaceChange,
   lighting,
   onLightingChange,
   atmosphere,
@@ -242,6 +250,8 @@ export default function Controls({
           onChange={(e) => onDraftMemoryNoteChange(e.target.value.slice(0, 280))}
         />
       </section>
+
+      <SurfacePalette surface={surface} onPreset={onSurfacePreset} onChange={onSurfaceChange} />
 
       <section className="controls__block">
         <span className="controls__label">Shape</span>

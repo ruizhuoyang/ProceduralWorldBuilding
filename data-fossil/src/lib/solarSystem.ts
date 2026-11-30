@@ -19,6 +19,7 @@ import {
 } from './orbit'
 import { buildFormedPlanetGeometry } from './planetFormation'
 import { applyStoneNoiseParams, enableStoneNoiseMaterial } from './stoneNoiseMaterial'
+import { createStoneMaterial } from './surfaceMaterial'
 import {
   bodyCollisionRadius,
   colorForAbsorbed,
@@ -230,11 +231,7 @@ function addPlanetBody(
   index: number,
 ) {
   const built = buildFormedPlanetGeometry(body.planet)
-  const material = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 1,
-    metalness: 0,
-  })
+  const material = createStoneMaterial()
   enableStoneNoiseMaterial(material)
   applyStoneNoiseParams(material, {
     colors: built.params.stoneColors,
@@ -246,6 +243,8 @@ function addPlanetBody(
     radiusMin: built.radiusMin,
     radiusMax: built.radiusMax,
     scars: built.scars,
+    surface: built.params.surface,
+    seaRadius: built.seaRadius,
   })
 
   const mesh = new THREE.Mesh(built.geometry, material)

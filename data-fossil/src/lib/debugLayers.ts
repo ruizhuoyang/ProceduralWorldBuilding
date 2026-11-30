@@ -62,6 +62,8 @@ export type DisplacementChannels = {
   stats: Record<TermKey, TermStats>
   baseRadius: number
   radiusMax: number
+  /** Polar scale from the surface oblateness (1 = sphere). */
+  flatten: number
   /** Positions of the finished mesh, restored after a timelapse. */
   finalPositions: Float32Array
   sampleMs: number
@@ -79,6 +81,7 @@ export function computeDisplacementChannels(
   if (!pos || pos.count === 0) return null
   const t0 = performance.now()
   const { sample } = createDisplacementSampler(params)
+  const flatten = 1 - (params.surface?.oblateness ?? 0)
   const count = pos.count
   const dirs = new Float32Array(count * 3)
   const terms: Record<TermKey, Float32Array> = {
@@ -94,7 +97,7 @@ export function computeDisplacementChannels(
 
   for (let i = 0; i < count; i++) {
     const x = pos.getX(i)
-    const y = pos.getY(i)
+    const y = pos.getY(i) / flatten
     const z = pos.getZ(i)
     const len = Math.hypot(x, y, z) || 1
     const dx = x / len
@@ -131,6 +134,7 @@ export function computeDisplacementChannels(
     stats,
     baseRadius: params.baseRadius,
     radiusMax: params.radiusMax,
+    flatten,
     finalPositions: new Float32Array(pos.array as Float32Array),
     sampleMs: performance.now() - t0,
   }
@@ -288,7 +292,7 @@ export function tickTimelapse(
       w.grain * terms.grain[i]!
     r = Math.min(radiusMax, Math.max(DISPLACEMENT_RADIUS_FLOOR, r))
     arr[i * 3] = dirs[i * 3]! * r
-    arr[i * 3 + 1] = dirs[i * 3 + 1]! * r
+    arr[i * 3 + 1] = dirs[i * 3 + 1]! * r * tl.ch.flatten
     arr[i * 3 + 2] = dirs[i * 3 + 2]! * r
   }
   pos.needsUpdate = true

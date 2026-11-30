@@ -1,4 +1,5 @@
 import { defaultLandformLayers, type LandformLayer } from './landforms'
+import { DEFAULT_SURFACE, type SurfaceMaterial } from './surfaceMaterial'
 
 export type { LandformKind, LandformLayer } from './landforms'
 
@@ -34,6 +35,8 @@ export type FossilParams = {
   fbmOctaves: number
   /** Class 06-style landform layers (volcano / basin / cave). */
   landformLayers: LandformLayer[]
+  /** Planet surface class + BSDF / formation channels. */
+  surface: SurfaceMaterial
 }
 
 /** Compact studio rig: intensity only. Light positions are fixed. ACES exposure is fixed. */
@@ -104,6 +107,7 @@ export const DEFAULT_FOSSIL_PARAMS: FossilParams = {
   radiusMax: 1.75,
   fbmOctaves: 5,
   landformLayers: defaultLandformLayers(),
+  surface: { ...DEFAULT_SURFACE },
 }
 
 export const DEFAULT_LIGHTING: LightingParams = {

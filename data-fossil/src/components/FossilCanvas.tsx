@@ -34,7 +34,12 @@ import {
   stepAtmosphere,
   type AtmosphereSystem,
 } from '../lib/atmosphere'
-import { applyStoneNoiseParams, enableStoneNoiseMaterial } from '../lib/stoneNoiseMaterial'
+import { applyStoneNoiseParams, enableStoneNoiseMaterial, setStoneTime } from '../lib/stoneNoiseMaterial'
+import {
+  createStoneMaterial,
+  createStudioEnvironment,
+  setSharedStudioEnvironment,
+} from '../lib/surfaceMaterial'
 import {
   disposeAccretionAnim,
   startAccretionAnim,
@@ -1368,15 +1373,12 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     surfaceSun.shadow.radius = 3
     scene.add(surfaceSun, surfaceSun.target)
 
-    const material = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 1,
-      metalness: 0,
-      emissive: 0x000000,
-      emissiveIntensity: 0,
-      flatShading: false,
-    })
+    const material = createStoneMaterial()
     enableStoneNoiseMaterial(material)
+    // Studio reflections for metal / glass / water. Each surface class sets its own
+    // envMapIntensity, and plain rock uses 0, so the original stone look is unchanged.
+    const studioEnv = createStudioEnvironment(renderer)
+    setSharedStudioEnvironment(studioEnv)
 
     const rock = new THREE.Mesh(new THREE.BufferGeometry(), material)
     scene.add(rock)
@@ -1461,8 +1463,11 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       p: FossilParams,
       radiusMin: number,
       radiusMax: number,
+      seaRadius: number,
     ) => {
       applyStoneNoiseParams(bag.material, {
+        surface: p.surface,
+        seaRadius,
         colors: p.stoneColors,
         colorAlts: p.colorAlts,
         seed,
@@ -1497,6 +1502,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
           radiusMin: built.radiusMin,
           radiusMax: built.radiusMax,
           scars: built.scars,
+          surface: built.params.surface,
+          seaRadius: built.seaRadius,
         })
         bag.seed = built.seed
         bag.surfaceBodyId = focus.id
@@ -1530,7 +1537,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       const prev = bag.rock.geometry
       const buildT0 = performance.now()
       // Walking the plain fossil too: dense mesh so a low eye does not see big flat facets.
-      const { geometry, seed, regions, radiusMin, radiusMax } = buildFossilGeometry(
+      const { geometry, seed, regions, radiusMin, radiusMax, seaRadius } = buildFossilGeometry(
         p,
         bag.surfaceView ? { frequency: SURFACE_MESH_DETAIL } : undefined,
       )
@@ -1548,7 +1555,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.rock.geometry = geometry
       bag.rock.userData.denseSurface = bag.surfaceView
       prev.dispose()
-      applyStoneAppearance(seed, p, radiusMin, radiusMax)
+      applyStoneAppearance(seed, p, radiusMin, radiusMax, seaRadius)
       onSeedChangeRef.current(seed)
       bag.seed = seed
       rebuildStudioAtmosphere(bag, seed, atmosphereRef.current, wireframeRef.current)
@@ -1711,6 +1718,10 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       const dt = bag.clock.getDelta()
       bag.renderer.info.reset()
       const dbg = debugRef.current
+      // Animated surfaces (gas bands drift, sea shimmer).
+      const tNow = bag.clock.elapsedTime
+      setStoneTime(bag.material, tNow)
+      if (bag.solar) for (const planet of bag.solar.planets) setStoneTime(planet.material, tNow)
       const nameOf = (id: string) => systemBodiesRef.current.find((b) => b.id === id)?.label ?? id.slice(-4)
 
       if (bag.orbitSystem && bag.solar) {
@@ -2007,6 +2018,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         bag.accretion = null
       }
       disposeFxParticleSystem(bag.fx)
+      setSharedStudioEnvironment(null)
+      studioEnv.dispose()
       disposeCollisionDebug(bag.collisionDebug)
       bag.collisionDebug = null
       bag.heatmapMaterial.dispose()
