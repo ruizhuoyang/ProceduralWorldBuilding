@@ -9,11 +9,13 @@ import type { FossilHistoryEntry } from '../lib/history'
 import { DEFAULT_ORBIT_SYSTEM, type OrbitSystemSettings } from '../lib/orbit'
 import {
   buildFormedPlanetGeometry,
+  defaultNativeRadius,
   isImpactScar,
   pickScarMemoryAt,
   type PlanetScar,
   type SurfaceMemoryInfo,
 } from '../lib/planetFormation'
+import { defaultCircularProfile } from '../lib/fossilImprint'
 import {
   applySolarPhases,
   captureSolarPhases,
@@ -44,7 +46,15 @@ import { prewarmSurfacePrograms } from '../lib/materialBalls'
 import type { SurfaceKind } from '../lib/surfaceMaterial'
 import { createGasHalo, disposeGasHalo, stepGasHalo, type GasHalo } from '../lib/gasHalo'
 import { createGasScape, disposeGasScape, stepGasScape, type GasScape } from '../lib/gasScape'
-import { createMarkPlumes, disposeMarkPlumes, stepMarkPlumes, type MarkPlumes, type PlumeMark } from '../lib/markPlumes'
+import {
+  createMarkPlumes,
+  disposeMarkPlumes,
+  pickMarkPlume,
+  stepMarkPlumes,
+  type MarkPlumes,
+  type PlumeMark,
+} from '../lib/markPlumes'
+import { createMistRibbons, disposeMistRibbons, stepMistRibbons, type MistRibbons } from '../lib/mistRibbons'
 import {
   anatomyClipPlanes,
   createPlanetAnatomy,
@@ -141,6 +151,8 @@ type FossilCanvasProps = {
   systemBodies: SystemBody[]
   /** System body for Surface / Interior when set; otherwise studio rock. */
   surfaceBody: SystemBody | null
+  /** The studio fossil's memory note (its origin landmark on the surface walk). */
+  memoryNote?: string
   historyEntries: FossilHistoryEntry[]
   orbitSettings?: OrbitSystemSettings
   onSeedChange: (seed: number) => void
@@ -218,6 +230,8 @@ type SceneBag = {
   gasScape: GasScape | null
   /** Surface walk: a smoke column rising from every landmark. */
   markPlumes: MarkPlumes | null
+  /** Surface walk: haze ribbons flowing toward the next landmark. */
+  mistRibbons: MistRibbons | null
   /** Interior view: cutaway anatomy (layered cut faces, labels). */
   anatomy: PlanetAnatomy | null
   anatomyPlanes: THREE.Plane[]
@@ -293,6 +307,8 @@ const INTERIOR_FOV = 40
 const SURFACE_FOV = 68
 /** Low eye = the planet reads large and the horizon dips only a few degrees. */
 const SURFACE_EYE_HEIGHT = 0.016
+/** Spawn this far (radians of arc) from the landmark being sought, facing it. */
+const SURFACE_SPAWN_OFFSET = 0.2
 /** Above a gas giant: float over the cloud deck, among the taller towers. */
 const GAS_EYE_HEIGHT = 0.02
 /** Near must stay well below eye height so looking down does not slice the mesh. */
@@ -724,9 +740,16 @@ function initSurfaceFps(bag: SceneBag, seekDir?: THREE.Vector3 | null) {
   const fps = bag.surfaceFps
   fps.keys.clear()
   fps.dragging = false
-  // Look down enough that a landmark underfoot / nearby stain sits in the view.
-  fps.pitch = seekDir && seekDir.lengthSq() > 1e-8 ? -0.48 : -0.18
-  const seek = seekDir && seekDir.lengthSq() > 1e-8 ? seekDir.clone().normalize() : SURFACE_SEEK
+  const mark = seekDir && seekDir.lengthSq() > 1e-8 ? seekDir.clone().normalize() : null
+  fps.pitch = mark ? 0.06 : -0.18
+  // With a landmark: start a short walk away from it (not inside its smoke column), facing it.
+  let seek = SURFACE_SEEK
+  if (mark) {
+    const t = new THREE.Vector3().crossVectors(_surfaceUp, mark)
+    if (t.lengthSq() < 1e-6) t.set(1, 0, 0).cross(mark)
+    t.normalize()
+    seek = mark.clone().multiplyScalar(Math.cos(SURFACE_SPAWN_OFFSET)).addScaledVector(t, Math.sin(SURFACE_SPAWN_OFFSET)).normalize()
+  }
   pickSurfaceFoot(bag.rock.geometry, fps.foot, fps.up)
   if (!raycastSurface(bag, seek, fps.foot, fps.up)) {
     pickSurfaceFoot(bag.rock.geometry, fps.foot, fps.up)
@@ -734,6 +757,11 @@ function initSurfaceFps(bag: SceneBag, seekDir?: THREE.Vector3 | null) {
   updateSurfaceCamUp(fps, true)
   // Face along the local "north" tangent to start; after that heading is carried, not recomputed.
   seedSurfaceHeading(fps.camUp, fps.heading)
+  if (mark) {
+    const toMark = mark.clone().multiplyScalar(fps.foot.length()).sub(fps.foot)
+    toMark.addScaledVector(fps.camUp, -toMark.dot(fps.camUp))
+    if (toMark.lengthSq() > 1e-8) fps.heading.copy(toMark.normalize())
+  }
 }
 
 function setSurfaceCamera(bag: SceneBag, seekDir?: THREE.Vector3 | null) {
@@ -828,6 +856,38 @@ function currentGuideScar(bag: SceneBag, body: SystemBody | null): PlanetScar | 
   return null
 }
 
+/** Plain stone (no marks): where the arrow and the haze ribbons lead — just ahead of the spawn. */
+function plainGuideDir(out: THREE.Vector3): THREE.Vector3 {
+  const seek = out.copy(SURFACE_SEEK)
+  const right = new THREE.Vector3().crossVectors(_surfaceUp, seek).normalize()
+  const fwd = new THREE.Vector3().crossVectors(seek, right)
+  return seek.multiplyScalar(Math.cos(0.3)).addScaledVector(fwd, Math.sin(0.3)).normalize()
+}
+
+/**
+ * What the arrow and the haze ribbons point at: the next unviewed mark, or — once every mark has
+ * been read — the nearest one, so the walk never loses its guide.
+ */
+function guideOrNearestScar(bag: SceneBag, body: SystemBody | null): PlanetScar | null {
+  const next = currentGuideScar(bag, body)
+  if (next || !body || body.planet.scars.length === 0) return next
+  const foot = bag.surfaceFps?.foot
+  if (!foot) return body.planet.scars[0]!
+  let best: PlanetScar | null = null
+  let bestDot = -Infinity
+  const fl = foot.length() || 1
+  for (const scar of body.planet.scars) {
+    const [x, y, z] = scar.localPoint
+    const l = Math.hypot(x, y, z) || 1
+    const d = (x * foot.x + y * foot.y + z * foot.z) / (l * fl)
+    if (d > bestDot) {
+      bestDot = d
+      best = scar
+    }
+  }
+  return best
+}
+
 function ensureSurfaceGuide(bag: SceneBag, host: HTMLElement) {
   if (bag.surfaceGuide) return bag.surfaceGuide
   const el = document.createElement('div')
@@ -896,15 +956,12 @@ function clampGuideToEdge(
 function updateSurfaceGuideArrow(bag: SceneBag, body: SystemBody | null) {
   const guide = bag.surfaceGuide
   const fps = bag.surfaceFps
-  if (!guide || !fps || !bag.surfaceView || !body) {
+  if (!guide || !fps || !bag.surfaceView) {
     hideSurfaceGuide(bag)
     return
   }
-  const scar = currentGuideScar(bag, body)
-  if (!scar) {
-    hideSurfaceGuide(bag)
-    return
-  }
+  // Always shown on the surface: the next / nearest mark, or the plain stone's guide spot.
+  const scar = guideOrNearestScar(bag, body)
 
   const canvas = bag.renderer.domElement
   const width = canvas.clientWidth
@@ -914,9 +971,11 @@ function updateSurfaceGuideArrow(bag: SceneBag, body: SystemBody | null) {
     return
   }
 
-  guide._world.set(...scar.localPoint)
-  if (guide._world.lengthSq() < 1e-10) {
-    guide._world.set(...scar.direction).negate()
+  if (scar) {
+    guide._world.set(...scar.localPoint)
+    if (guide._world.lengthSq() < 1e-10) guide._world.set(...scar.direction).negate()
+  } else {
+    plainGuideDir(guide._world)
   }
   if (guide._world.lengthSq() < 1e-10) {
     hideSurfaceGuide(bag)
@@ -971,8 +1030,9 @@ function updateSurfaceDustFx(bag: SceneBag, body: SystemBody | null, dt: number)
   const fx = bag.fx
   const fps = bag.surfaceFps
   if (!fx || !fps || !bag.surfaceView) return
-  // Ambient nebula mist on every surface — with or without collision imprints.
-  syncAmbientMist(fx, { rock: bag.rock, camera: bag.camera, active: true, dt })
+  // The drifting puff mist read as cotton in front of the lens; on the surface the guide
+  // ribbons (mistRibbons) carry the haze instead.
+  syncAmbientMist(fx, { rock: bag.rock, camera: bag.camera, active: false, dt })
   const scar = currentGuideScar(bag, body)
   bag.rock.localToWorld(bag._fxFoot.copy(fps.foot))
   // The low guide haze is replaced by the landmark smoke columns (markPlumes).
@@ -987,6 +1047,42 @@ function updateSurfaceDustFx(bag: SceneBag, body: SystemBody | null, dt: number)
 
 const _plumeDir = new THREE.Vector3()
 const _plumeRay = new THREE.Raycaster()
+
+/**
+ * Surface walk: haze ribbons on every surface. With landmarks they spiral into the next one's
+ * column; a plain stone (no marks) still gets ribbons, drifting toward a fixed point on the crust.
+ */
+function syncMistRibbons(bag: SceneBag, body: SystemBody | null, dt: number, viewH: number) {
+  if (!bag.surfaceView) {
+    if (bag.mistRibbons) {
+      disposeMistRibbons(bag.mistRibbons)
+      bag.mistRibbons = null
+    }
+    return
+  }
+  const target = guideOrNearestScar(bag, body)
+  let targetDir: THREE.Vector3
+  if (target) targetDir = new THREE.Vector3(...target.localPoint)
+  // No marks: converge on the same spot the arrow points at.
+  else targetDir = plainGuideDir(new THREE.Vector3())
+  const tint = target?.color ?? '#e9eef5'
+  const key = `${bag.rock.geometry.uuid}|${targetDir.toArray().map((n) => n.toFixed(4)).join(',')}`
+  if (!bag.mistRibbons || bag.mistRibbons.key !== key) {
+    disposeMistRibbons(bag.mistRibbons)
+    bag.rock.updateMatrixWorld(true)
+    const markDir = targetDir
+    if (markDir.lengthSq() < 1e-10) return
+    markDir.normalize()
+    const groundAt = (dir: THREE.Vector3) => {
+      _plumeRay.set(dir.clone().multiplyScalar(6), dir.clone().negate())
+      const hit = _plumeRay.intersectObject(bag.rock, false)[0]
+      return hit ? hit.point.length() : 1
+    }
+    bag.mistRibbons = createMistRibbons(markDir, groundAt, tint, key)
+    bag.scene.add(bag.mistRibbons.points)
+  }
+  stepMistRibbons(bag.mistRibbons, dt, bag.camera, viewH)
+}
 
 /** Surface walk: one smoke column per landmark, rebuilt when the marks or the mesh change. */
 function syncMarkPlumes(bag: SceneBag, body: SystemBody | null, dt: number, viewH: number) {
@@ -1088,6 +1184,15 @@ function pickSurfaceMemoryFromClient(
   const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1
   fps.pickRaycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), bag.camera)
   const hits = fps.pickRaycaster.intersectObject(bag.rock, false)
+  // The smoke column is what marks a landmark from afar — clicking it opens that mark.
+  if (bag.markPlumes) {
+    const i = pickMarkPlume(bag.markPlumes, fps.pickRaycaster.ray, hits[0]?.distance ?? Infinity)
+    const m = i >= 0 ? bag.markPlumes.marks[i] : undefined
+    if (m) {
+      const fromPlume = pickScarMemoryAt(body.planet.scars, bag.rock.worldToLocal(m.base.clone()))
+      if (fromPlume) return fromPlume
+    }
+  }
   if (hits.length === 0) {
     // Standing on a mark: still allow a click when the ray grazes past the mesh.
     return pickScarMemoryAt(body.planet.scars, fps.foot)
@@ -1345,6 +1450,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     surfaceView,
     systemBodies,
     surfaceBody,
+    memoryNote = '',
     historyEntries,
     orbitSettings = DEFAULT_ORBIT_SYSTEM,
     onSeedChange,
@@ -1373,6 +1479,47 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
   const surfaceViewRef = useRef(surfaceView)
   const systemBodiesRef = useRef(systemBodies)
   const surfaceBodyRef = useRef(surfaceBody)
+  const memoryNoteRef = useRef(memoryNote)
+  memoryNoteRef.current = memoryNote
+  /**
+   * The body walked on the surface. A system planet carries its own landmarks; the studio fossil
+   * gets a stand-in body with one origin landmark (its digits + memory note), so the arrow, the
+   * smoke column, the mist ribbons and the memory card all work there too.
+   */
+  const studioWalkRef = useRef<{ key: string; body: SystemBody; bornAt: number } | null>(null)
+  const walkBody = (): SystemBody | null => {
+    if (surfaceBodyRef.current) return surfaceBodyRef.current
+    const bag = bagRef.current
+    if (!bag) return null
+    const p = paramsRef.current
+    const note = memoryNoteRef.current ?? ''
+    const key = `${p.digits}|${note}|${bag.seed}|${bag.rock.geometry.uuid}`
+    const prev = studioWalkRef.current
+    if (prev && prev.key === key) return prev.body
+    const dir = plainGuideDir(new THREE.Vector3())
+    const bornAt = prev?.bornAt ?? Date.now()
+    const landmark: PlanetScar = {
+      fossilId: 'studio',
+      color: '#b98a5e',
+      localPoint: [dir.x, dir.y, dir.z],
+      direction: [-dir.x, -dir.y, -dir.z],
+      radius: defaultNativeRadius(),
+      kind: 'native',
+      digits: p.digits,
+      memoryNote: note,
+      imprintProfile: defaultCircularProfile(),
+      imprintSeed: bag.seed || 1,
+      record: { at: bornAt },
+    }
+    const body = {
+      id: 'studio-walk',
+      label: p.digits,
+      sourceEntryIds: [],
+      planet: { baseId: 'studio', digits: p.digits, seed: bag.seed || 1, params: p, scars: [landmark] },
+    } as unknown as SystemBody
+    studioWalkRef.current = { key, body, bornAt }
+    return body
+  }
   const historyRef = useRef(historyEntries)
   const orbitSettingsRef = useRef(orbitSettings)
   const wireframeRef = useRef(wireframe)
@@ -1559,8 +1706,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     notifySurfaceMemoryClosed: () => {
       const bag = bagRef.current
       if (!bag) return
-      advanceSurfaceGuideAfterClose(bag, surfaceBodyRef.current)
-      updateSurfaceGuideArrow(bag, surfaceBodyRef.current)
+      advanceSurfaceGuideAfterClose(bag, walkBody())
+      updateSurfaceGuideArrow(bag, walkBody())
     },
     playTimelapse: () => {
       const bag = bagRef.current
@@ -1721,6 +1868,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       escapeTail: null,
       gasScape: null,
       markPlumes: null,
+      mistRibbons: null,
       anatomy: null,
       anatomyPlanes: anatomyClipPlanes(),
       anatomyGoalSeen: 0,
@@ -2118,9 +2266,11 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
           updateSurfaceSun(bag)
           const walkSurf = (surfaceBodyRef.current?.planet.params ?? paramsRef.current).surface
           syncGasScape(bag, dt, walkSurf?.kind === 'gas')
-          updateSurfaceGuideArrow(bag, surfaceBodyRef.current)
-          updateSurfaceDustFx(bag, surfaceBodyRef.current, dt)
-          syncMarkPlumes(bag, surfaceBodyRef.current, dt, container.clientHeight)
+          const walk = walkBody()
+          updateSurfaceGuideArrow(bag, walk)
+          updateSurfaceDustFx(bag, walk, dt)
+          syncMarkPlumes(bag, walk, dt, container.clientHeight)
+          syncMistRibbons(bag, walk, dt, container.clientHeight)
         }
         if (bag.atmosphere && bag.atmosphereOn && bag.atmospherePlaying) {
           stepAtmosphere(bag.atmosphere, dt, bag.rock.geometry)
@@ -2129,6 +2279,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
 
       if (!bag.surfaceView && bag.gasScape) syncGasScape(bag, dt, false)
       if (!bag.surfaceView && bag.markPlumes) syncMarkPlumes(bag, null, dt, container.clientHeight)
+      if (!bag.surfaceView && bag.mistRibbons) syncMistRibbons(bag, null, dt, container.clientHeight)
       {
         const interiorParams = surfaceBodyRef.current?.planet.params ?? paramsRef.current
         syncAnatomy(bag, dt, interiorParams.surface?.kind ?? 'rock', container.clientHeight)
@@ -2270,7 +2421,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         applySurfacePose(bag)
         return
       }
-      const memory = pickSurfaceMemoryFromClient(bag, surfaceBodyRef.current, e.clientX, e.clientY)
+      const memory = pickSurfaceMemoryFromClient(bag, walkBody(), e.clientX, e.clientY)
       const hovering = memory !== null
       if (hovering !== fps.hoverMemory) {
         fps.hoverMemory = hovering
@@ -2278,10 +2429,10 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       }
     }
     const finishSurfaceClick = (clientX: number, clientY: number) => {
-      const memory = pickSurfaceMemoryFromClient(bag, surfaceBodyRef.current, clientX, clientY)
+      const memory = pickSurfaceMemoryFromClient(bag, walkBody(), clientX, clientY)
       noteSurfaceMemoryOpened(bag, memory)
       if (memory && bag.fx && bag.surfaceView) {
-        triggerImprintCascadeFx(bag, surfaceBodyRef.current, memory, clientX, clientY)
+        triggerImprintCascadeFx(bag, walkBody(), memory, clientX, clientY)
       }
       onSurfaceMemoryPickRef.current?.(memory)
     }
@@ -2339,6 +2490,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.gasScape = null
       disposeMarkPlumes(bag.markPlumes)
       bag.markPlumes = null
+      disposeMistRibbons(bag.mistRibbons)
+      bag.mistRibbons = null
       disposePlanetAnatomy(bag.anatomy)
       bag.anatomy = null
       bag.material.visible = true
@@ -2512,7 +2665,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     if (bag.surfaceView || bag.interiorView) {
       if (bag.surfaceView) resetSurfaceGuide(bag)
       bag.rebuild?.()
-      if (bag.surfaceView) updateSurfaceGuideArrow(bag, surfaceBody)
+      if (bag.surfaceView) updateSurfaceGuideArrow(bag, walkBody())
     } else if (bag.rock.userData.denseSurface) {
       // Back to the studio: drop the dense walk mesh for the normal-resolution one.
       bag.rebuild?.()

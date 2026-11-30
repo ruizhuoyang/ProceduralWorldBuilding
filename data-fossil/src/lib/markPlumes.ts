@@ -3,6 +3,7 @@
 // in the wind. Tall enough to rise over the horizon, so marks can be found from far away.
 // (The cyclone spiral painted on the ground around each mark lives in the stone shader.)
 import * as THREE from 'three'
+import { WISP_FRAG_PARS, WISP_VERT_PARS, wispVertMain } from './wispNoise'
 
 export type PlumeMark = {
   /** Ground point under the mark (world). */
@@ -14,7 +15,7 @@ export type PlumeMark = {
   seed: number
 }
 
-const PER_MARK = 900
+const PER_MARK = 620
 /** Column height and top radius (planet radius ≈ 1; the walker's eye is ~0.016 up). */
 const HEIGHT = 0.42
 const TOP_RADIUS = 0.055
@@ -25,55 +26,44 @@ const VERT = /* glsl */ `
   attribute vec3 aColor;
   attribute float aT;
   attribute float aSize;
-  attribute float aSeed;
   uniform float uPixelScale;
   varying vec3 vColor;
   varying float vT;
-  varying float vSeed;
   varying float vNear;
+  ${WISP_VERT_PARS}
   void main() {
     vColor = aColor;
     vT = aT;
-    vSeed = aSeed;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = min(aSize * uPixelScale / max(0.001, -mv.z), 180.0);
+    gl_PointSize = min(aSize * uPixelScale / max(0.001, -mv.z), 220.0);
     // Standing in or beside a column: thin the puffs at the lens so it never blankets the view.
-    vNear = smoothstep(0.04, 0.16, -mv.z);
+    vNear = smoothstep(0.08, 0.32, -mv.z);
+    ${wispVertMain('aSize')}
   }
 `
 
 const FRAG = /* glsl */ `
   varying vec3 vColor;
   varying float vT;
-  varying float vSeed;
   varying float vNear;
   uniform float uOpacity;
-  float h21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-  }
-  float n2(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
-  }
+  ${WISP_FRAG_PARS}
   void main() {
     vec2 p = gl_PointCoord * 2.0 - 1.0;
     float r = length(p);
     if (r > 1.0) discard;
-    // Billowy edge so overlapping puffs read as smoke, not discs.
-    float n = n2(p * 2.6 + vSeed * 17.0) * 0.6 + n2(p * 5.3 + vSeed * 31.0) * 0.4;
-    float body = 1.0 - smoothstep(0.25, 1.0, r + (n - 0.5) * 0.6);
-    if (body < 0.01) discard;
-    // Tinted at the root, bleaching to cloud white as it rises; lit tops, shaded bellies.
-    vec3 white = vec3(0.93, 0.94, 0.96);
-    vec3 col = mix(vColor, white, smoothstep(0.04, 0.5, vT));
-    col *= 0.72 + 0.28 * (0.5 - p.y * 0.5) + (n - 0.5) * 0.15;
     float fade = smoothstep(0.0, 0.06, vT) * (1.0 - smoothstep(0.72, 1.0, vT));
-    gl_FragColor = vec4(col, body * fade * vNear * uOpacity);
+    float edge = (1.0 - smoothstep(0.4, 1.0, r)) * fade * vNear;
+    if (edge < 0.01) discard;
+    // One shared 3D field across all sprites: folded sheets and fine filaments, not blobs.
+    vec2 f = wispField(wispWorld());
+    // Tinted at the root, bleaching to cloud white as it rises; filaments catch the light.
+    vec3 white = vec3(0.84, 0.86, 0.9);
+    vec3 col = mix(vColor, white, smoothstep(0.04, 0.5, vT));
+    // Folds stay shadowed, filaments catch the light; the plume thins as it climbs.
+    col *= 0.4 + 0.3 * f.x + 0.6 * f.y;
+    gl_FragColor = vec4(col, f.x * edge * uOpacity * (1.0 - 0.45 * vT));
   }
 `
 
@@ -135,11 +125,16 @@ export function createMarkPlumes(marks: PlumeMark[], key: string): MarkPlumes {
   geo.setAttribute('aT', tAttr)
   geo.setAttribute('aSize', sizeAttr)
   geo.setAttribute('aColor', new THREE.BufferAttribute(color, 3))
-  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+  void seed
   const material = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uPixelScale: { value: 600 }, uOpacity: { value: 0.55 } },
+    uniforms: {
+      uPixelScale: { value: 600 },
+      uOpacity: { value: 0.5 },
+      uWispTime: { value: 0 },
+      uWispScale: { value: 24 },
+    },
     transparent: true,
     depthWrite: false,
   })
@@ -219,13 +214,42 @@ export function stepMarkPlumes(p: MarkPlumes, dt: number, camera: THREE.Perspect
     pos[i * 3] = m.base.x + m.up.x * h + ox
     pos[i * 3 + 1] = m.base.y + m.up.y * h + oy
     pos[i * 3 + 2] = m.base.z + m.up.z * h + oz
-    size[i] = (skirt[i] ? 0.028 : 0.01 + 0.034 * tt) * (0.7 + ((jit[i]! * 3.7) % 1) * 0.6)
+    size[i] = (skirt[i] ? 0.05 : 0.02 + 0.06 * tt) * (0.7 + ((jit[i]! * 3.7) % 1) * 0.6)
   }
   p.posAttr.needsUpdate = true
   p.tAttr.needsUpdate = true
   p.sizeAttr.needsUpdate = true
+  p.material.uniforms.uWispTime!.value = p.time
   p.material.uniforms.uPixelScale!.value =
     viewHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2))
+}
+
+const _segA = new THREE.Vector3()
+const _segB = new THREE.Vector3()
+const _onRay = new THREE.Vector3()
+const _onSeg = new THREE.Vector3()
+
+/**
+ * Which column a click ray passes through (closest along the ray), or -1. The column is treated
+ * as a slightly fat segment from the mark up to its top, following the lean.
+ */
+export function pickMarkPlume(p: MarkPlumes, ray: THREE.Ray, maxRayDist = Infinity): number {
+  let best = -1
+  let bestT = maxRayDist
+  p.marks.forEach((m, i) => {
+    const f = p.frames[i]!
+    _segA.copy(m.base)
+    _segB.copy(m.base).addScaledVector(m.up, HEIGHT).addScaledVector(f.wind, HEIGHT * 0.32)
+    ray.distanceSqToSegment(_segA, _segB, _onRay, _onSeg)
+    const r = 0.03 + TOP_RADIUS * (_onSeg.distanceTo(_segA) / HEIGHT)
+    if (_onRay.distanceTo(_onSeg) > r) return
+    const t = _onRay.distanceTo(ray.origin)
+    if (t < bestT) {
+      bestT = t
+      best = i
+    }
+  })
+  return best
 }
 
 export function disposeMarkPlumes(p: MarkPlumes | null | undefined) {

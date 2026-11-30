@@ -602,6 +602,7 @@ export default function App() {
           surfaceView={surfaceView && isView}
           systemBodies={systemBodies}
           surfaceBody={focusSystemBody}
+          memoryNote={draftMemoryNote}
           historyEntries={history}
           orbitSettings={orbitSettings}
           collideSelectMoverId={collideSelectMoverId}
