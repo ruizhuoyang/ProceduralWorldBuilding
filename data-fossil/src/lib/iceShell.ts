@@ -54,22 +54,16 @@ export function plateGap(dx: number, dy: number, dz: number, plates: Array<[numb
 
 /** Radial relief from cracks, pressure ridges and penitente spikes at one unit direction. */
 export function createIceRelief(seed: number) {
-  const plates = buildIcePlates(seed)
   const ridgeFbm = createFbm3D((seed ^ 0x9e3779b9) >>> 0 || 1, 5, 0.5)
   const scarpFbm = createFbm3D((seed ^ 0x51ed270b) >>> 0 || 1, 3, 0.5)
   return (dx: number, dy: number, dz: number): number => {
-    const gap = plateGap(dx, dy, dz, plates)
-    // Kept wider than the mesh spacing (~0.06 rad) so they never alias into a sawtooth;
-    // the shader draws the crack itself pixel-sharp from the same plate centres.
-    const ridge = 0.035 * Math.exp(-((gap / 0.11) ** 2))
-    const crevasse = -0.04 * Math.exp(-((gap / 0.06) ** 2))
-    const interior = Math.min(1, gap / 0.12)
-    // Snow-mountain ridges: ridged noise gives sharp crests with soft, snow-filled valleys.
+    // Snowy ridges: ridged noise gives crests with soft, snow-filled valleys.
     const n = ridgeFbm(dx * 4.2, dy * 4.2, dz * 4.2)
     const crestLine = Math.pow(Math.max(0, 1 - Math.abs(n * 2)), 2.6)
-    // Terraced scarps: wind-cut steps — flat benches broken by short steep faces.
-    const e = (scarpFbm(dx * 2.1, dy * 2.1, dz * 2.1) + 0.5) * 4
-    const step = Math.floor(e) + Math.pow(Math.min(1, Math.max(0, (e - Math.floor(e) - 0.72) / 0.28)), 1.5)
-    return ridge + crevasse + (crestLine * 0.08 + step * 0.017) * interior
+    // Escarpments: wind- and melt-cut steps — wide flat snowfields broken by short steep
+    // faces that wander across the globe (their shadows draw the planet's main lines).
+    const e = (scarpFbm(dx * 1.8, dy * 1.8, dz * 1.8) + 0.5) * 4
+    const step = Math.floor(e) + Math.pow(Math.min(1, Math.max(0, (e - Math.floor(e) - 0.78) / 0.22)), 1.4)
+    return crestLine * 0.035 + step * 0.026
   }
 }
