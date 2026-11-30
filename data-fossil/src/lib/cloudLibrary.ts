@@ -67,9 +67,12 @@ export async function saveCloudLibrary(
   orbit: OrbitSystemSettings,
 ): Promise<void> {
   const prepared = await prepareCloudEntries(entries)
+  // Firestore rejects `undefined` anywhere in a document. Optional fields (e.g. a planet's orbit
+  // shape on older saves) can be undefined, so drop them: a JSON round-trip removes those keys.
+  const clean = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
   await setDoc(cloudDocRef(uid), {
-    entries: prepared,
-    orbit: normalizeOrbitSystem(orbit),
+    entries: clean(prepared),
+    orbit: clean(normalizeOrbitSystem(orbit)),
     updatedAt: serverTimestamp(),
   })
 }

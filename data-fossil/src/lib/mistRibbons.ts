@@ -146,7 +146,7 @@ export function createMistRibbons(
     sArr[i] = Math.random()
     lateral[i] = gauss() * 0.35
     lift[i] = gauss() * 0.004
-    speed[i] = 0.018 + Math.random() * 0.016
+    speed[i] = 0.007 + Math.random() * 0.006
     seed[i] = Math.random()
     size[i] = 0.03 + Math.random() * 0.035
   }
@@ -181,7 +181,7 @@ export function stepMistRibbons(r: MistRibbons, dt: number, camera: THREE.Perspe
   const { path, side, ribbon, s, lateral, lift, speed, seed, pos } = r
   for (let i = 0; i < s.length; i++) {
     // Flow toward the mark, speeding up as the vortex pulls it in.
-    let si = s[i]! + step * speed[i]! * (1 + s[i]! * 1.6)
+    let si = s[i]! + step * speed[i]! * (1 + s[i]! * 0.8)
     if (si >= 1) si -= 1
     s[i] = si
     const x = si * (SAMPLES - 1)
@@ -191,7 +191,7 @@ export function stepMistRibbons(r: MistRibbons, dt: number, camera: THREE.Perspe
     const o1 = o0 + 3
     // Band: narrow and wavy, pinching as it nears the column.
     const width = 0.05 * (1 - si * 0.75)
-    const wave = Math.sin(r.time * 0.6 + si * 14 + seed[i]! * 6.28) * 0.012
+    const wave = Math.sin(r.time * 0.25 + si * 14 + seed[i]! * 6.28) * 0.012
     const off = lateral[i]! * width + wave
     for (let a = 0; a < 3; a++) {
       const p = path[o0 + a]! + (path[o1 + a]! - path[o0 + a]!) * f
@@ -203,14 +203,14 @@ export function stepMistRibbons(r: MistRibbons, dt: number, camera: THREE.Perspe
     const py = pos[i * 3 + 1]!
     const pz = pos[i * 3 + 2]!
     const len = Math.hypot(px, py, pz) || 1
-    const lf = lift[i]! + Math.sin(r.time * 0.5 + seed[i]! * 9) * 0.003
+    const lf = lift[i]! + Math.sin(r.time * 0.2 + seed[i]! * 9) * 0.003
     pos[i * 3] = px + (px / len) * lf
     pos[i * 3 + 1] = py + (py / len) * lf
     pos[i * 3 + 2] = pz + (pz / len) * lf
   }
   r.posAttr.needsUpdate = true
   r.sAttr.needsUpdate = true
-  r.material.uniforms.uWispTime!.value = r.time
+  r.material.uniforms.uWispTime!.value = r.time * 0.5
   r.material.uniforms.uPixelScale!.value =
     viewHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2))
 }

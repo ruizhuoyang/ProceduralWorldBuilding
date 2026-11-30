@@ -109,7 +109,7 @@ export function createMarkPlumes(marks: PlumeMark[], key: string): MarkPlumes {
       tArr[i] = Math.random()
       theta[i] = Math.random() * Math.PI * 2
       jit[i] = Math.random()
-      speed[i] = 0.035 + Math.random() * 0.03
+      speed[i] = 0.014 + Math.random() * 0.012
       skirt[i] = Math.random() < 0.16 ? 1 : 0
       seed[i] = Math.random()
       color[i * 3] = c.r
@@ -197,17 +197,17 @@ export function stepMarkPlumes(p: MarkPlumes, dt: number, camera: THREE.Perspect
     }
     let th: number
     if (skirt[i]) {
-      theta[i] = theta[i]! + step * 0.5
+      theta[i] = theta[i]! + step * 0.2
       th = theta[i]!
     } else {
       // Twisted rope: each puff rides one of a few helical strands that wind up the column
       // and spin, faster near the ground.
       const strand = Math.floor(jit[i]! * STRANDS)
-      th = (strand / STRANDS) * Math.PI * 2 + (theta[i]! - Math.PI) * 0.18 + tt * 9 - p.time * (0.9 + 0.8 * (1 - tt))
+      th = (strand / STRANDS) * Math.PI * 2 + (theta[i]! - Math.PI) * 0.18 + tt * 9 - p.time * (0.3 + 0.3 * (1 - tt))
     }
     // Lean with the wind, plus a slow sinuous sway of the whole column.
     const lean = tt * tt * HEIGHT * 0.32
-    const sway = Math.sin(tt * 4.2 + p.time * 0.35 + m.seed * 9) * 0.022 * tt
+    const sway = Math.sin(tt * 4.2 + p.time * 0.15 + m.seed * 9) * 0.022 * tt
     const ox = f.e1.x * Math.cos(th) * r + f.e2.x * Math.sin(th) * r + f.wind.x * lean + f.e2.x * sway
     const oy = f.e1.y * Math.cos(th) * r + f.e2.y * Math.sin(th) * r + f.wind.y * lean + f.e2.y * sway
     const oz = f.e1.z * Math.cos(th) * r + f.e2.z * Math.sin(th) * r + f.wind.z * lean + f.e2.z * sway
@@ -219,7 +219,7 @@ export function stepMarkPlumes(p: MarkPlumes, dt: number, camera: THREE.Perspect
   p.posAttr.needsUpdate = true
   p.tAttr.needsUpdate = true
   p.sizeAttr.needsUpdate = true
-  p.material.uniforms.uWispTime!.value = p.time
+  p.material.uniforms.uWispTime!.value = p.time * 0.5
   p.material.uniforms.uPixelScale!.value =
     viewHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2))
 }

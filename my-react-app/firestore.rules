@@ -33,8 +33,9 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && request.resource.data.entries is list
         && request.resource.data.entries.size() <= 12
-        && request.resource.data.orbit.keys().hasOnly(['shape', 'spread', 'playing'])
+        && request.resource.data.orbit.keys().hasOnly(['shape', 'spread', 'playing', 'showOrbits'])
         && request.resource.data.orbit.keys().hasAll(['shape', 'spread', 'playing'])
+        && (!('showOrbits' in request.resource.data.orbit) || request.resource.data.orbit.showOrbits is bool)
         && request.resource.data.orbit.shape in ['circle', 'ellipse']
         && request.resource.data.orbit.spread is number
         && request.resource.data.orbit.spread >= 0
