@@ -1,7 +1,7 @@
 // Planet landform layers on the radial shell.
 // Class 06 scatter: enable a layer, Count places separate sites, Cluster huddles them.
 
-export type LandformKind = 'volcano' | 'basin' | 'cave'
+export type LandformKind = 'volcano' | 'basin' | 'cave' | 'ridge'
 
 export type LandformLayer = {
   id: string
@@ -30,14 +30,18 @@ export type LandformSite = {
   ax: number
   ay: number
   az: number
-  /** 1 = round; >1 = elongated fissure. */
+  /** 1 = round; >1 = elongated fissure / mountain range. */
   aspect: number
+  /** Ridge only: phase of the peak chain and spurs, and how far the range arcs sideways. */
+  phase?: number
+  bend?: number
 }
 
 export const LANDFORM_KINDS: { value: LandformKind; label: string }[] = [
   { value: 'volcano', label: 'Volcano' },
   { value: 'basin', label: 'Basin' },
   { value: 'cave', label: 'Cave' },
+  { value: 'ridge', label: 'Mountain ridge' },
 ]
 
 export const LANDFORM_LAYER_MAX = 8
@@ -59,12 +63,15 @@ const KIND_SPEC: Record<
   volcano: { salt: 1103, r0: 0.16, r1: 0.34, a0: 0.12, a1: 0.44 },
   basin: { salt: 2207, r0: 0.42, r1: 0.78, a0: 0.07, a1: 0.2 },
   cave: { salt: 3319, r0: 0.12, r1: 0.22, a0: 0.34, a1: 0.74 },
+  // radius = half-width of the range; its length is radius × aspect.
+  ridge: { salt: 4421, r0: 0.07, r1: 0.16, a0: 0.12, a1: 0.42 },
 }
 
 const KIND_DEFAULTS: Record<LandformKind, Pick<LandformLayer, 'density' | 'sparse' | 'strength' | 'size'>> = {
   volcano: { density: 4, sparse: 0.22, strength: 0.72, size: 0.55 },
   basin: { density: 3, sparse: 0.18, strength: 0.62, size: 0.82 },
   cave: { density: 5, sparse: 0.2, strength: 0.82, size: 0.62 },
+  ridge: { density: 3, sparse: 0.25, strength: 0.62, size: 0.55 },
 }
 
 function hash01(n: number): number {
@@ -87,7 +94,7 @@ function smooth01(t: number): number {
 }
 
 function isKind(raw: unknown): raw is LandformKind {
-  return raw === 'volcano' || raw === 'basin' || raw === 'cave'
+  return raw === 'volcano' || raw === 'basin' || raw === 'cave' || raw === 'ridge'
 }
 
 function kindLabel(kind: LandformKind): string {
@@ -117,6 +124,7 @@ export function defaultLandformLayers(): LandformLayer[] {
     { ...createLandformLayer(1, 'volcano'), enabled: false },
     { ...createLandformLayer(2, 'basin'), enabled: false },
     { ...createLandformLayer(3, 'cave'), enabled: false },
+    { ...createLandformLayer(4, 'ridge'), enabled: false },
   ]
 }
 
@@ -241,6 +249,7 @@ function tangentAxis(nx: number, ny: number, nz: number, seed: number, i: number
 
 function siteSpan(site: Pick<LandformSite, 'kind' | 'radius' | 'aspect'>): number {
   if (site.kind === 'cave') return site.radius * (0.55 + site.aspect * 0.5)
+  if (site.kind === 'ridge') return site.radius * site.aspect * 0.75
   if (site.kind === 'basin') return site.radius * 0.85
   return site.radius * 0.95
 }
@@ -288,11 +297,18 @@ function pickSites(layer: LandformLayer, seed: number, occupied: LandformSite[])
     const v = hash01(seed + salt + i * 29)
     const radius = lerp(spec.r0, spec.r1, layer.size) * (0.9 + u * 0.2)
     const amp = lerp(spec.a0, spec.a1, layer.strength) * (0.88 + v * 0.24)
-    const aspect = layer.kind === 'cave' ? lerp(2.4, 3.8, hash01(seed + salt + i * 7)) : 1
-    const span = layer.kind === 'cave' ? radius * (0.55 + aspect * 0.5) : layer.kind === 'basin' ? radius * 0.85 : radius * 0.95
+    const elongate = hash01(seed + salt + i * 7)
+    const aspect =
+      layer.kind === 'cave' ? lerp(2.4, 3.8, elongate) : layer.kind === 'ridge' ? lerp(4.5, 7.5, elongate) : 1
+    const span = siteSpan({ kind: layer.kind, radius, aspect })
     if (tooClose(x, y, z, span, occupied) || tooClose(x, y, z, span, sites)) continue
     const [ax, ay, az] = tangentAxis(x, y, z, seed + salt, i)
-    sites.push({ kind: layer.kind, x, y, z, radius, amp, ax, ay, az, aspect })
+    const site: LandformSite = { kind: layer.kind, x, y, z, radius, amp, ax, ay, az, aspect }
+    if (layer.kind === 'ridge') {
+      site.phase = hash01(seed + salt + i * 53) * Math.PI * 2
+      site.bend = (hash01(seed + salt + i * 61) * 2 - 1) * 0.9
+    }
+    sites.push(site)
   }
   return sites
 }
@@ -331,6 +347,37 @@ function caveKernel(t: number, amp: number): number {
   return -amp * steep
 }
 
+/**
+ * Mountain range along a gently arcing great circle through the site. Crest: a sharp ridged
+ * profile across the range; along it a chain of peaks and saddles, side spurs that widen the
+ * base in places, and tapered ends. Returns the lift (0 outside the range).
+ */
+function ridgeLift(dx: number, dy: number, dz: number, site: LandformSite): number {
+  const cosc = dx * site.x + dy * site.y + dz * site.z
+  if (cosc <= 0) return 0
+  const along = Math.atan2(dx * site.ax + dy * site.ay + dz * site.az, cosc)
+  const len = site.radius * site.aspect
+  const u = along / len
+  if (Math.abs(u) >= 1) return 0
+  // Normal of the range's plane (centre × axis): distance across = angle from that plane.
+  const nx = site.y * site.az - site.z * site.ay
+  const ny = site.z * site.ax - site.x * site.az
+  const nz = site.x * site.ay - site.y * site.ax
+  const phase = site.phase ?? 0
+  // Arc the range sideways (bend) plus a small meander, so it is not a ruler line.
+  const offset = ((site.bend ?? 0) * (1 - u * u) * 0.5 + Math.sin(u * 4.1 + phase) * 0.12) * site.radius
+  const across = Math.asin(clamp(dx * nx + dy * ny + dz * nz, -1, 1)) - offset
+  // Spurs: the base swells and pinches along the length.
+  const width = site.radius * (1 + 0.35 * Math.sin(u * 9.3 + phase * 1.7))
+  const t = Math.abs(across) / width
+  if (t >= 1) return 0
+  const crest = Math.pow(1 - t, 1.7)
+  // Chain of peaks and saddles along the spine.
+  const peaks = 0.55 + 0.45 * Math.pow(0.5 + 0.5 * Math.sin(u * 13.0 + phase), 1.5)
+  const taper = 1 - smooth01((Math.abs(u) - 0.55) / 0.45)
+  return site.amp * crest * peaks * taper
+}
+
 function featureWeight(dx: number, dy: number, dz: number, site: LandformSite): number {
   if (site.kind === 'cave') {
     const facing = dx * site.x + dy * site.y + dz * site.z
@@ -355,6 +402,10 @@ export function sampleLandforms(dx: number, dy: number, dz: number, sites: Landf
   let caldera = 0
   let dig = 0
   for (const site of sites) {
+    if (site.kind === 'ridge') {
+      lift = Math.max(lift, ridgeLift(dx, dy, dz, site))
+      continue
+    }
     const t = featureWeight(dx, dy, dz, site)
     if (t >= 1) continue
     if (site.kind === 'volcano') {

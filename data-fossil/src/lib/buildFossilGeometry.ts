@@ -180,7 +180,7 @@ export function buildFossilGeometry(
   // Crystal faces: a coarse mesh is the facet layout itself, so it wins over any resolution.
   const facets = surface?.facets ?? 0
   // Ice cracks / ridges need a finer mesh than plain rock to stay smooth (no sawtooth).
-  const minFreq = surface?.kind === 'ice' ? 36 : 0
+  const minFreq = surface?.kind === 'ice' ? 56 : 0
   const base = createIcosphereGeometry(
     facets > 0 ? facets : Math.max(minFreq, opts.frequency ?? normalizeMeshResolution(params.detail)),
   )

@@ -50,7 +50,7 @@ const CHANNELS: Record<SurfaceKind, { bsdf: string[]; formation: string[] }> = {
     bsdf: ['transmission', 'ior', 'thickness', 'roughness', 'iridescence', 'sparkle', 'clearcoat', 'envIntensity'],
     formation: ['relief'],
   },
-  ice: { bsdf: ['transmission', 'ior', 'roughness', 'sheen', 'sparkle', 'clearcoat', 'envIntensity'], formation: ['relief'] },
+  ice: { bsdf: ['roughness', 'sheen', 'sparkle', 'envIntensity'], formation: ['relief'] },
   gas: { bsdf: ['roughness', 'sheen', 'envIntensity'], formation: ['escape', 'bands', 'oblateness', 'relief'] },
 }
 

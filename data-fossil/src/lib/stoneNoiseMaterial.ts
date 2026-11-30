@@ -497,15 +497,28 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
             float gap = acos(clamp(d2, -1.0, 1.0)) - acos(clamp(d1, -1.0, 1.0));
             gap += (fbm3(pos * 9.0 + seedOff()) - 0.5) * 0.012;
             float crackCore = 1.0 - smoothstep(0.003, 0.011, gap);
-            float crackBand = 1.0 - smoothstep(0.012, 0.06, gap);
-            // Low ground: snow blown away, glossy blue glacial ice exposed.
-            float lowIce = 1.0 - smoothstep(0.24, 0.48, elev + (n1 - 0.5) * 0.18);
-            vec3 blueIce = vec3(0.50, 0.74, 0.88);
-            vec3 deepBlue = vec3(0.10, 0.32, 0.52);
-            c = mix(c, blueIce, max(lowIce * 0.75, crackBand * 0.6));
-            c = mix(c, deepBlue, crackCore * 0.9);
-            roughnessOut = mix(roughnessOut, 0.1, max(lowIce, crackBand) * 0.9);
-            grainOut = mix(0.7, 0.2, max(lowIce, crackBand));
+            float crackBand = 1.0 - smoothstep(0.012, 0.05, gap);
+            // Wind-packed snow: long sastrugi streaks and drift mottling over the whole crust.
+            vec3 ws = pos * vec3(3.0, 14.0, 3.0) + seedOff();
+            float drift = fbm3(ws + vec3(fbm3(pos * 4.0 + seedOff()) * 2.0));
+            float mottle = fbm3(pos * 11.0 + seedOff() + vec3(4.2, 1.1, 7.3));
+            vec3 snow = mix(vec3(0.86, 0.9, 0.94), vec3(0.98, 0.985, 0.99), smoothstep(0.3, 0.75, drift));
+            c = mix(c, snow, 0.7);
+            c *= 0.95 + 0.06 * mottle;
+            // Snow-mountain relief: steep faces (normal tipped away from "up") hold cool blue-grey
+            // shade, flat benches and crests stay bright — sculpted even under soft studio light.
+            float steep = 1.0 - dot(normalize(vObjectNormal), npos0);
+            float face = smoothstep(0.03, 0.3, steep);
+            c = mix(c, c * vec3(0.66, 0.74, 0.84), face * 0.75);
+            // Low ground and scarp faces: older, denser firn shows a cool blue-grey (still matte).
+            float lowIce = 1.0 - smoothstep(0.2, 0.42, elev + (n1 - 0.5) * 0.18);
+            vec3 firn = vec3(0.66, 0.76, 0.84);
+            vec3 crevasse = vec3(0.16, 0.34, 0.5);
+            c = mix(c, firn, max(lowIce * 0.45, crackBand * 0.4));
+            c = mix(c, crevasse, crackCore * 0.85);
+            // Only the crack floors are bare, slightly smoother ice; snow stays chalky.
+            roughnessOut = mix(max(roughnessOut, 0.86), 0.45, crackCore * 0.8);
+            grainOut = mix(1.0, 0.45, crackCore);
           #endif
 
           // Fossil Imprints: silhouette stamps in the incoming fossil color / grain.
@@ -651,8 +664,8 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
           totalEmissiveRadiance += vec3(1.0, 0.72, 0.48) * pow(1.0 - stoneFacing, 2.2) * (0.12 + uEscape * 0.45);
         #endif
         #if STONE_KIND == KIND_ICE
-          // Thin icy haze: a blue halo at the limb (image-1 snowball glow).
-          totalEmissiveRadiance += vec3(0.5, 0.72, 1.0) * pow(1.0 - stoneFacing, 3.0) * 0.55;
+          // Thin icy haze: a soft blue-white halo at the limb (snowball glow).
+          totalEmissiveRadiance += vec3(0.62, 0.8, 1.0) * pow(1.0 - stoneFacing, 3.2) * 0.32;
         #endif
         if (uSparkle > 0.0) {
           // Glints: sparse points everywhere, dense granular dust toward the rim (image-2 edge).
