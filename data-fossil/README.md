@@ -183,7 +183,7 @@ flowchart LR
 | `src/lib/encounterOrbit.ts` · `accretionAnim.ts` | Collision chase and accretion merge |
 | `src/lib/gasHalo.ts` · `gasScape.ts` | Gas giant halo; gas giant surface (sky + cloud sea) |
 | `src/lib/fxParticles.ts` · `grainStar.ts` · `cosmosSpace.ts` | Mist and debris; particle star; galaxy backdrop |
-| `src/lib/atmosphere.ts` · `atmosphereField.ts` | Surface particles and their flow field |
+| `src/lib/atmosphere.ts` | Surface particles: veils, curl-noise flow |
 | `src/lib/debugLayers.ts` | Debug heatmap, timelapse and collision radii |
 | `src/lib/history.ts` · `cloudLibrary.ts` · `src/firebase.ts` | Local tray, Firestore sync, Firebase client |
 

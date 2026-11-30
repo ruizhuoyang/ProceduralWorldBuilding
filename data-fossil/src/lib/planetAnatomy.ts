@@ -138,6 +138,9 @@ const WALL_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uSeed;
   uniform float uGas;
+  /** Hovered layer index (-1 = none) and its eased highlight amount 0..1. */
+  uniform float uHover;
+  uniform float uHoverAmt;
   ${NOISE}
 
   // Colour of layer i at in-plane point q (r = radius fraction, h/y = plane coords).
@@ -239,6 +242,12 @@ const WALL_FRAG = /* glsl */ `
     // cut catch the light differently so the corner between them reads.
     col *= 0.78 + 0.22 * (1.0 - r * 0.6);
     col *= q.z > 0.5 ? 1.0 : 0.8;
+    // Hover: lift the whole band a little and trace its edges with a warm glowing line.
+    if (abs(float(idx) - uHover) < 0.5 && uHoverAmt > 0.001) {
+      col *= 1.0 + 0.28 * uHoverAmt;
+      float edgeLine = 1.0 - smoothstep(0.0, 0.012, min(abs(r - outer), idx == 0 ? 1.0 : abs(r - inner)));
+      col += vec3(1.0, 0.78, 0.5) * edgeLine * 0.55 * uHoverAmt;
+    }
     gl_FragColor = vec4(col + col * glow * 1.6, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -303,6 +312,7 @@ const SLAB_FRAG = /* glsl */ `
   uniform float uSeed;
   uniform float uRadius;
   uniform float uOpacity;
+  uniform float uHi;
   ${NOISE}
   void main() {
     vec3 q = vO / uRadius;
@@ -341,7 +351,7 @@ const SLAB_FRAG = /* glsl */ `
     }
     // Two-sided soft key light from the upper right (view space).
     float diff = abs(dot(normalize(vN), normalize(vec3(0.45, 0.7, 0.55))));
-    vec3 col = c * (0.42 + 0.68 * diff) + c * glow * 1.4;
+    vec3 col = (c * (0.42 + 0.68 * diff) + c * glow * 1.4) * (1.0 + 0.22 * uHi);
     gl_FragColor = vec4(col, uOpacity);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -477,6 +487,9 @@ export type PlanetAnatomy = {
   built: string
   /** The studio rock (outer surface) is hidden once the slabs start to separate. */
   hideRock: boolean
+  /** Layer under the pointer (-1 none), and per-layer eased hover amounts. */
+  hover: number
+  hoverAmt: number[]
   goal: CameraGoal
   goalVersion: number
   hud: HTMLDivElement
@@ -646,6 +659,8 @@ export function createPlanetAnatomy(
       uTime: { value: 0 },
       uSeed: { value: seedU },
       uGas: { value: gas ? 1 : 0 },
+      uHover: { value: -1 },
+      uHoverAmt: { value: 0 },
     },
     side: THREE.DoubleSide,
   })
@@ -673,6 +688,7 @@ export function createPlanetAnatomy(
 
   // Inner core as a real ball bulging into the cut (like a dissected moon), unclipped.
   let coreMaterial: THREE.MeshStandardMaterial | null = null
+  let coreBall: THREE.Mesh | null = null
   const core = layers[0]!
   if (!gas) {
     coreMaterial = new THREE.MeshStandardMaterial({
@@ -682,15 +698,19 @@ export function createPlanetAnatomy(
       emissive: new THREE.Color(core.b),
       emissiveIntensity: core.style === 4 ? 0.08 : 0.25,
     })
-    cut.add(new THREE.Mesh(new THREE.SphereGeometry(R * core.r * 0.72, 48, 32), coreMaterial))
+    coreBall = new THREE.Mesh(new THREE.SphereGeometry(R * core.r * 0.72, 48, 32), coreMaterial)
+    cut.add(coreBall)
   }
 
   // The anatomy object is built below; label clicks need it, so they go through this ref.
   let self: PlanetAnatomy | null = null
-  const makeLabel = (text: string, onClick: () => void) => {
+  const makeLabel = (text: string, onClick: () => void, layerIndex = -1) => {
     const el = document.createElement('div')
     el.className = 'anatomy-label anatomy-label--pick'
     el.textContent = text
+    el.dataset.layer = String(layerIndex)
+    el.addEventListener('pointerenter', () => self && setAnatomyHover(self, layerIndex))
+    el.addEventListener('pointerleave', () => self && setAnatomyHover(self, -1))
     el.addEventListener('click', (e) => {
       e.stopPropagation()
       onClick()
@@ -716,7 +736,7 @@ export function createPlanetAnatomy(
     const ax = Math.cos(phi) * mid
     const ay = Math.sin(phi) * mid
     linePts.push(ax, ay, 0.004, colX, rowY, 0.004)
-    const obj = new CSS2DObject(makeLabel(layer.name, () => self && setAnatomyMode(self, 'focus', i)))
+    const obj = new CSS2DObject(makeLabel(layer.name, () => self && setAnatomyMode(self, 'focus', i), i))
     obj.position.set(colX, rowY, 0.004)
     obj.center.set(0, 0.5)
     cut.add(obj)
@@ -811,6 +831,7 @@ export function createPlanetAnatomy(
         uSeed: { value: seedU + i * 3.1 },
         uRadius: { value: R },
         uOpacity: { value: 1 },
+        uHi: { value: 0 },
       },
       side: THREE.DoubleSide,
       transparent: true,
@@ -818,7 +839,7 @@ export function createPlanetAnatomy(
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material)
     mesh.userData.layerIndex = i
     stack.add(mesh)
-    const label = new CSS2DObject(makeLabel(layer.name, () => self && setAnatomyMode(self, 'focus', i)))
+    const label = new CSS2DObject(makeLabel(layer.name, () => self && setAnatomyMode(self, 'focus', i), i))
     label.center.set(0, 0.5)
     const labelY = (top + bottom) * 0.5
     label.position.set(W * 0.5 + R * 0.18, labelY, 0)
@@ -861,6 +882,8 @@ export function createPlanetAnatomy(
     open: 0,
     built: '',
     hideRock: false,
+    hover: -1,
+    hoverAmt: layers.map(() => 0),
     goal: { position: new THREE.Vector3(2.75, 1.45, 2.75), target: new THREE.Vector3(), minDistance: 1.4 },
     goalVersion: 0,
     hud,
@@ -881,33 +904,82 @@ export function createPlanetAnatomy(
     if ((e.target as HTMLElement).closest('[data-back]')) setAnatomyMode(a, 'stack')
   })
 
-  // Click a slab (not a drag) to open that layer.
+  /** Layer at a point on a cut face — the same terrain-following mapping as the face shader. */
+  const layerOnFace = (pt: THREE.Vector3): number => {
+    const h = Math.hypot(pt.x, pt.z)
+    const rr = Math.hypot(h, pt.y)
+    const row = pt.x > pt.z ? profile.rows[1] : profile.rows[0]
+    const rs = profileAt(row, Math.atan2(pt.y, Math.max(h, 1e-5)))
+    if (rr > rs) return -1
+    const v = rr / R
+    const rho = THREE.MathUtils.lerp(v, rr / Math.max(rs, 1e-4), THREE.MathUtils.smoothstep(v, 0.15, 0.8))
+    const i = layers.findIndex((l) => rho <= l.r)
+    return i < 0 ? layers.length - 1 : i
+  }
+  /** Layer under the pointer: a slab in the plate, or a cut face / the core ball in the cutaway. */
+  const layerAt = (clientX: number, clientY: number): number => {
+    const rect = a.canvas.getBoundingClientRect()
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    )
+    a.raycaster.setFromCamera(ndc, a.camera)
+    if (a.mode === 'stack') {
+      const hit = a.raycaster.intersectObjects(
+        a.slabs.filter((s) => s.mesh.visible).map((s) => s.mesh),
+        false,
+      )[0]
+      const i = hit?.object.userData.layerIndex as number | undefined
+      return typeof i === 'number' ? i : -1
+    }
+    if (a.mode !== 'cutaway' || a.explode > 0.01) return -1
+    const targets: THREE.Object3D[] = [wallA, wallB]
+    if (coreBall) targets.push(coreBall)
+    for (const hit of a.raycaster.intersectObjects(targets, false)) {
+      if (hit.object === coreBall) return 0
+      // A face is trimmed to the stone's outline in the shader; past it the ray is in open air.
+      const i = layerOnFace(hit.point)
+      if (i >= 0) return i
+    }
+    return -1
+  }
+
+  // Click a layer (not a drag) — a slab, a cut face or the core — to open it.
   const onDown = (e: PointerEvent) => {
     a.down = { x: e.clientX, y: e.clientY }
   }
   const onUp = (e: PointerEvent) => {
     const d = a.down
     a.down = null
-    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || a.mode !== 'stack') return
-    const rect = a.canvas.getBoundingClientRect()
-    const ndc = new THREE.Vector2(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1,
-    )
-    a.raycaster.setFromCamera(ndc, a.camera)
-    const hit = a.raycaster.intersectObjects(
-      a.slabs.map((s) => s.mesh),
-      false,
-    )[0]
-    const i = hit?.object.userData.layerIndex as number | undefined
-    if (typeof i === 'number') setAnatomyMode(a, 'focus', i)
+    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return
+    const i = layerAt(e.clientX, e.clientY)
+    if (i >= 0) setAnatomyMode(a, 'focus', i)
   }
+  // Hover: pointer cursor over anything that opens a layer.
+  const onMove = (e: PointerEvent) => {
+    if (a.down) return
+    setAnatomyHover(a, layerAt(e.clientX, e.clientY))
+  }
+  const onLeave = () => setAnatomyHover(a, -1)
+  a.canvas.addEventListener('pointerleave', onLeave)
+  a.listeners.push(['pointerleave', onLeave as (e: PointerEvent) => void])
   a.canvas.addEventListener('pointerdown', onDown)
   a.canvas.addEventListener('pointerup', onUp)
-  a.listeners.push(['pointerdown', onDown], ['pointerup', onUp])
+  a.canvas.addEventListener('pointermove', onMove)
+  a.listeners.push(['pointerdown', onDown], ['pointerup', onUp], ['pointermove', onMove])
 
   syncHud(a)
   return a
+}
+
+/** Pointer over a layer (cut face, core, slab or its label): highlight it and its labels. */
+export function setAnatomyHover(a: PlanetAnatomy, i: number) {
+  const next = a.mode === 'focus' ? -1 : i
+  if (next === a.hover) return
+  a.hover = next
+  a.canvas.style.cursor = next >= 0 ? 'pointer' : ''
+  for (const label of a.labels) label.element.classList.toggle('is-hover', label.element.dataset.layer === String(next))
+  for (const s of a.slabs) s.label.element.classList.toggle('is-hover', s.label.element.dataset.layer === String(next))
 }
 
 function syncHud(a: PlanetAnatomy) {
@@ -943,6 +1015,7 @@ function syncHud(a: PlanetAnatomy) {
 
 /** Switch the interior between the cutaway, the stacked layers and one opened layer. */
 export function setAnatomyMode(a: PlanetAnatomy, mode: AnatomyMode, focus = a.focus) {
+  setAnatomyHover(a, -1)
   a.mode = mode
   if (mode === 'focus') a.focus = THREE.MathUtils.clamp(focus, 0, a.layers.length - 1)
   const R = a.radius
@@ -983,6 +1056,27 @@ export function stepPlanetAnatomy(a: PlanetAnatomy, dt: number, camera: THREE.Pe
   if (Math.abs(a.open - openTarget) < 0.002) a.open = openTarget
   if (Math.abs(a.explode - explodeTarget) < 0.002) a.explode = explodeTarget
 
+  // Hover easing (~0.2 s): the highlight fades in and out instead of snapping.
+  const hk = 1 - Math.exp(-step * 10)
+  for (let i = 0; i < a.hoverAmt.length; i++) {
+    const target = i === a.hover ? 1 : 0
+    a.hoverAmt[i] = a.hoverAmt[i]! + (target - a.hoverAmt[i]!) * hk
+  }
+  let hoverShown = -1
+  let hoverShownAmt = 0
+  a.hoverAmt.forEach((v, i) => {
+    if (v > hoverShownAmt) {
+      hoverShownAmt = v
+      hoverShown = i
+    }
+  })
+  a.wallMaterial.uniforms.uHover!.value = hoverShown
+  a.wallMaterial.uniforms.uHoverAmt!.value = hoverShownAmt
+  if (a.coreMaterial) {
+    const base = a.layers[0]!.style === 4 ? 0.08 : 0.25
+    a.coreMaterial.emissiveIntensity = base + (a.hoverAmt[0] ?? 0) * 0.6
+  }
+
   const e = ease(a.explode)
   const o = ease(a.open)
   const exploded = a.explode > 0.001
@@ -1016,7 +1110,11 @@ export function stepPlanetAnatomy(a: PlanetAnatomy, dt: number, camera: THREE.Pe
         s.mesh.geometry.dispose()
         s.mesh.geometry = buildSlabGeometry(s.r0, s.r1, alpha, focused ? p0 : phi0, fullPhi)
       }
-      s.mesh.position.y = y
+      // Hover: the slab slides a little out of the stack toward the viewer and swells slightly.
+      const hv = a.mode === 'stack' ? (a.hoverAmt[i] ?? 0) : 0
+      s.mesh.position.set(hv * a.radius * 0.08, y, hv * a.radius * 0.12)
+      s.mesh.scale.setScalar(1 + hv * 0.05)
+      s.mesh.material.uniforms.uHi!.value = hv
       s.mesh.visible = opacity > 0.01
       s.mesh.material.uniforms.uOpacity!.value = opacity
       s.mesh.material.depthWrite = opacity > 0.99
@@ -1060,6 +1158,7 @@ export function disposePlanetAnatomy(a: PlanetAnatomy | null | undefined) {
   if (!a) return
   a.group.removeFromParent()
   for (const [type, fn] of a.listeners) a.canvas.removeEventListener(type, fn as EventListener)
+  a.canvas.style.cursor = ''
   a.hud.remove()
   a.card.remove()
   for (const label of a.labels) label.element.remove()

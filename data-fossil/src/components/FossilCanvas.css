@@ -295,11 +295,11 @@
   color: var(--accent-hot);
 }
 
-/* Interior: Cutaway / Layers switch, top centre over the canvas. */
+/* Interior: Cutaway / Layers switch, bottom centre over the canvas. */
 .anatomy-hud {
   position: absolute;
   z-index: 6;
-  top: 1.35rem;
+  bottom: 1.6rem;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -394,4 +394,13 @@
   background: none;
   border: none;
   cursor: pointer;
+}
+
+.anatomy-label.is-hover {
+  color: var(--accent-hot);
+}
+
+.anatomy-label.is-hover::before {
+  background: var(--accent-hot);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 8px rgba(234, 176, 106, 0.8);
 }
