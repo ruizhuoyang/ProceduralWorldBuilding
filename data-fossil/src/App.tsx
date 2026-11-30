@@ -93,9 +93,15 @@ export default function App() {
   const [landformLayers, setLandformLayers] = useState<LandformLayer[]>(() => defaultLandformLayers())
   const [normalStrength, setNormalStrength] = useState(DEFAULT_FOSSIL_PARAMS.normalStrength)
   const [surface, setSurface] = useState<SurfaceMaterial>(() => ({ ...DEFAULT_SURFACE }))
+  /** false = plain stone (no material ball picked); clicking the picked ball again returns here. */
+  const [materialOn, setMaterialOn] = useState(false)
+  /** The stone's own colours, kept while a material's palette is applied. */
+  const plainLookRef = useRef<{ stoneColors: string[]; colorAlts: number[]; heightBlend: number } | null>(null)
   const [lighting, setLighting] = useState<LightingParams>(DEFAULT_LIGHTING)
   const [atmosphere, setAtmosphere] = useState<AtmosphereParams>(DEFAULT_ATMOSPHERE)
   const [wireframe, setWireframe] = useState(false)
+  const [showWorld, setShowWorld] = useState(true)
+  const [showAxesGizmo, setShowAxesGizmo] = useState(true)
   const [showMapping, setShowMapping] = useState(false)
   const [viewportMode, setViewportMode] = useState<ViewportMode>('view')
   const [orbitSystem, setOrbitSystem] = useState(false)
@@ -218,6 +224,8 @@ export default function App() {
     setLandformLayers(defaultLandformLayers())
     setNormalStrength(DEFAULT_FOSSIL_PARAMS.normalStrength)
     setSurface({ ...DEFAULT_SURFACE })
+    setMaterialOn(false)
+    plainLookRef.current = null
     setLighting({ ...DEFAULT_LIGHTING })
     setAtmosphere({ ...DEFAULT_ATMOSPHERE })
     setWireframe(false)
@@ -227,13 +235,31 @@ export default function App() {
   }
 
   /** Swap the whole material like a render package: BSDF + formation channels + its palette. */
-  const handleSurfacePreset = (kind: SurfaceKind) => {
+  const applySurfacePreset = (kind: SurfaceKind) => {
     const preset = surfacePreset(kind)
     setSurface({ ...preset.material })
     setStoneColors([...preset.colors])
     setColorAlts([...preset.colorAlts])
     setHeightBlend(preset.heightBlend)
+    setMaterialOn(true)
     bumpRevision()
+  }
+
+  /** Material ball click: pick a material, or click the picked one again to go back to plain stone. */
+  const handleSurfacePreset = (kind: SurfaceKind) => {
+    if (materialOn && surface.kind === kind) {
+      const plain = plainLookRef.current
+      plainLookRef.current = null
+      setSurface({ ...DEFAULT_SURFACE })
+      setStoneColors([...(plain?.stoneColors ?? DEFAULT_FOSSIL_PARAMS.stoneColors)])
+      setColorAlts([...(plain?.colorAlts ?? DEFAULT_FOSSIL_PARAMS.colorAlts)])
+      setHeightBlend(plain?.heightBlend ?? DEFAULT_FOSSIL_PARAMS.heightBlend)
+      setMaterialOn(false)
+      bumpRevision()
+      return
+    }
+    if (!materialOn) plainLookRef.current = { stoneColors: [...stoneColors], colorAlts: [...colorAlts], heightBlend }
+    applySurfacePreset(kind)
   }
 
   const handleSurfaceChange = (patch: Partial<SurfaceMaterial>) => {
@@ -317,7 +343,11 @@ export default function App() {
     setDetail(normalizeMeshResolution(entry.params.detail))
     setLandformLayers(normalizeLandformLayers(entry.params.landformLayers))
     setNormalStrength(entry.params.normalStrength)
-    setSurface(normalizeSurface(entry.params.surface))
+    const loadedSurface = normalizeSurface(entry.params.surface)
+    setSurface(loadedSurface)
+    // Older saves have no "plain" flag: anything but default rock counts as a picked material.
+    setMaterialOn(loadedSurface.kind !== 'rock')
+    plainLookRef.current = null
     setLighting(normalizeLighting(entry.lighting))
     setAtmosphere(normalizeAtmosphere(entry.atmosphere))
     bumpRevision()
@@ -578,9 +608,42 @@ export default function App() {
           onSurfaceMemoryPick={setSurfaceMemory}
           onPickCollideTarget={handleConfirmCollideTarget}
           debug={debug}
+          showWorld={showWorld}
+          showAxesGizmo={showAxesGizmo}
           onDebugEvent={handleDebugEvent}
           onDebugStats={setDebugStats}
         />
+
+        {isEdit ? (
+          <div className="edit-tools" role="toolbar" aria-label="Edit view helpers">
+            <button
+              type="button"
+              className={`edit-tools__btn${showAxesGizmo ? ' is-on' : ''}`}
+              aria-pressed={showAxesGizmo}
+              title={showAxesGizmo ? 'Hide axes gizmo' : 'Show axes gizmo'}
+              onClick={() => setShowAxesGizmo((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+                <path d="M6 18V5M6 18h13M6 18l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M4 7l2-2 2 2M17 16l2 2-2 2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>Axes</span>
+            </button>
+            <button
+              type="button"
+              className={`edit-tools__btn${showWorld ? ' is-on' : ''}`}
+              aria-pressed={showWorld}
+              title={showWorld ? 'Hide world grid + axes' : 'Show world grid + axes'}
+              onClick={() => setShowWorld((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+                <path d="M3 15l9 4.5 9-4.5-9-4.5z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                <path d="M7.5 12.75l9 4.5M16.5 12.75l-9 4.5M12 10.5V3" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              <span>World</span>
+            </button>
+          </div>
+        ) : null}
 
         {debugOpen ? (
           <DebugPanel
@@ -805,7 +868,9 @@ export default function App() {
           normalStrength={normalStrength}
           onNormalStrengthChange={(v) => commitParam(() => setNormalStrength(v))}
           surface={surface}
+          surfaceActive={materialOn}
           onSurfacePreset={handleSurfacePreset}
+          onSurfaceReset={applySurfacePreset}
           onSurfaceChange={handleSurfaceChange}
           lighting={lighting}
           onLightingChange={handleLightingChange}

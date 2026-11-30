@@ -242,8 +242,6 @@ export type FormedPlanetBuild = {
   params: FossilParams
   scars: PlanetScar[]
   meanRadius: number
-  /** Flat sea radius after formation reshaping (0 = dry). */
-  seaRadius: number
 }
 
 export type AimAngles = {
@@ -540,8 +538,6 @@ export function buildFormedPlanetGeometry(
     params: baseParams,
     scars: planet.scars,
     meanRadius: (rMin + rMax) * 0.5,
-    // Every flooded vertex shares one radius, so the roundness lerp keeps the sea flat.
-    seaRadius: built.seaRadius > 0 ? THREE.MathUtils.lerp(built.seaRadius, targetMean, roundness) : 0,
   }
 }
 

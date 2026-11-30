@@ -190,7 +190,6 @@ export function startAccretionAnim(
     radiusMax: built.radiusMax,
     scars: built.scars,
     surface: built.params.surface,
-    seaRadius: built.seaRadius,
   })
   const preview = new THREE.Mesh(built.geometry, previewMat)
   const finalScale = planetDisplayScale(mergedPreview.orbit.size)

@@ -35,6 +35,9 @@ import {
   type AtmosphereSystem,
 } from '../lib/atmosphere'
 import { applyStoneNoiseParams, enableStoneNoiseMaterial, setStoneTime } from '../lib/stoneNoiseMaterial'
+import { prewarmSurfacePrograms } from '../lib/materialBalls'
+import { createGasHalo, disposeGasHalo, stepGasHalo, type GasHalo } from '../lib/gasHalo'
+import { createGasScape, disposeGasScape, stepGasScape, type GasScape } from '../lib/gasScape'
 import {
   createStoneMaterial,
   createStudioEnvironment,
@@ -134,6 +137,9 @@ type FossilCanvasProps = {
   /** Active chase pair after Collide with… is confirmed. */
   approachPair?: { moverId: string; targetId: string } | null
   onPickCollideTarget?: (targetId: string) => void
+  /** Edit-mode helpers: world grid + axes, and the corner axes gizmo. */
+  showWorld?: boolean
+  showAxesGizmo?: boolean
   /** Visual debug layers (Class 11). */
   debug?: DebugSettings
   onDebugEvent?: (kind: DebugEventKind, text: string) => void
@@ -190,6 +196,14 @@ type SceneBag = {
   timelapse: TimelapseState | null
   timelapseHud: HTMLDivElement
   collisionDebug: CollisionDebug | null
+  /** Circling gas halo of the studio gas giant. */
+  escapeTail: GasHalo | null
+  /** Per-planet halos for gas giants in the stellar system. */
+  systemTails: Map<string, GasHalo>
+  /** Cloud sea + glowing sky while walking a gas giant. */
+  gasScape: GasScape | null
+  /** Eye height of the surface walk (higher above a gas giant's cloud deck). */
+  surfaceEye: number
   perf: PerfOverlay
   lastBuildMs: number
 }
@@ -256,6 +270,8 @@ const INTERIOR_FOV = 80
 const SURFACE_FOV = 68
 /** Low eye = the planet reads large and the horizon dips only a few degrees. */
 const SURFACE_EYE_HEIGHT = 0.016
+/** Above a gas giant: float over the cloud deck, among the taller towers. */
+const GAS_EYE_HEIGHT = 0.02
 /** Near must stay well below eye height so looking down does not slice the mesh. */
 const SURFACE_NEAR = 0.0005
 /** Icosphere frequency for the surface walk — dense enough to carve craters into. */
@@ -564,6 +580,7 @@ function raycastSurface(
   outFoot.copy(hit.point)
   if (hit.normal) outNormal.copy(hit.normal).normalize()
   else outNormal.copy(outFoot).normalize()
+  sanitizeSurfaceNormal(outFoot, outNormal)
   return true
 }
 
@@ -579,6 +596,17 @@ function seedSurfaceHeading(up: THREE.Vector3, out: THREE.Vector3) {
  * Re-project `heading` onto the tangent plane of `up` (parallel transport for small
  * steps), then build the pitched look forward / right from it.
  */
+/**
+ * A walkable normal must face roughly outward. A stray hit (inner face, re-seated foot during a
+ * mesh swap) can return one pointing sideways or inward, which would roll the view and feed back
+ * into the next clearance cast — fall back to the outward (radial) direction instead.
+ */
+function sanitizeSurfaceNormal(foot: THREE.Vector3, normal: THREE.Vector3) {
+  const r = foot.length()
+  if (r < 1e-6) return
+  if (normal.dot(foot) / r < 0.5) normal.copy(foot).multiplyScalar(1 / r)
+}
+
 function surfaceLookBasis(
   up: THREE.Vector3,
   heading: THREE.Vector3,
@@ -623,12 +651,13 @@ function applySurfacePose(bag: SceneBag, snap = false) {
     if (hit.distance < 0.65) {
       fps.foot.copy(hit.point)
       if (hit.normal) fps.up.copy(hit.normal).normalize()
+      sanitizeSurfaceNormal(fps.foot, fps.up)
     }
   }
 
   updateSurfaceCamUp(fps, snap)
   surfaceLookBasis(fps.camUp, fps.heading, fps.pitch, _surfaceF, _surfaceR)
-  bag.camera.position.copy(fps.foot).addScaledVector(fps.camUp, SURFACE_EYE_HEIGHT)
+  bag.camera.position.copy(fps.foot).addScaledVector(fps.camUp, bag.surfaceEye)
   bag.camera.up.copy(fps.camUp)
   bag.camera.lookAt(_surfaceV.copy(bag.camera.position).add(_surfaceF))
   bag.camera.updateMatrixWorld()
@@ -1007,6 +1036,119 @@ function applyCameraRig(bag: SceneBag) {
   else setOrbitCamera(bag, false)
 }
 
+/** Gas giant walk: swap the starfield for the cloud sea, glowing haze and fog (and back). */
+function syncGasScape(bag: SceneBag, dt: number, active: boolean) {
+  if (!active) {
+    if (bag.gasScape) {
+      disposeGasScape(bag.gasScape)
+      bag.gasScape = null
+      bag.scene.fog = null
+    }
+    bag.surfaceEye = SURFACE_EYE_HEIGHT
+    return
+  }
+  if (!bag.gasScape) {
+    bag.gasScape = createGasScape()
+    bag.scene.add(bag.gasScape.group)
+    bag.scene.fog = bag.gasScape.fog
+  }
+  bag.surfaceEye = GAS_EYE_HEIGHT
+  const fps = bag.surfaceFps
+  if (!fps) return
+  stepGasScape(bag.gasScape, dt, {
+    camera: bag.camera,
+    foot: fps.foot,
+    up: fps.camUp,
+    sunDir: bag.surfaceSunDir,
+    seed: bag.seed || 1,
+  })
+}
+
+/** Studio gas giant's spin axis: tipped toward the camera so the circling disk reads open. */
+const STUDIO_HALO_AXIS = new THREE.Vector3(0.12, 1, 0.3).normalize()
+const _tailCenter = new THREE.Vector3()
+const _tailLight = new THREE.Vector3()
+const _tailAxis = new THREE.Vector3()
+const _tailScale = new THREE.Vector3()
+const _starWorld = new THREE.Vector3()
+
+/** Light belt-zone colours of a gas palette for the halo (zones inside, belts outside). */
+function haloColors(colors: string[] | undefined) {
+  const list = colors && colors.length ? colors : ['#f4e6cf', '#d98a5a']
+  return { inner: list[0]!, outer: list[Math.min(1, list.length - 1)]! }
+}
+
+/**
+ * Circling gas. Studio: one halo at the slider strength. System: every gas giant carries its own
+ * halo, orbiting in its equatorial plane and lit from the star.
+ */
+function syncEscapeTails(bag: SceneBag, dt: number, params: FossilParams, bodies: SystemBody[], viewH: number) {
+  const fov = bag.camera.fov
+  const s = params.surface
+  const studio =
+    !bag.orbitSystem && !isLookAroundView(bag) && bag.surfaceBodyId === null && s?.kind === 'gas' && s.escape > 0
+  if (studio) {
+    if (!bag.escapeTail) {
+      bag.escapeTail = createGasHalo()
+      bag.scene.add(bag.escapeTail.points)
+    }
+    const bs = bag.rock.geometry.boundingSphere
+    stepGasHalo(bag.escapeTail, dt, {
+      center: _tailCenter.set(0, 0, 0),
+      radius: (bs?.radius ?? 1) * bag.rock.scale.x * 0.97,
+      axis: STUDIO_HALO_AXIS,
+      toLight: _tailLight.copy(bag.key.position).normalize(),
+      strength: s.escape,
+      colors: haloColors(params.stoneColors),
+      fov,
+      viewportHeight: viewH,
+    })
+  } else if (bag.escapeTail) {
+    disposeGasHalo(bag.escapeTail)
+    bag.escapeTail = null
+  }
+
+  const alive = new Set<string>()
+  if (bag.orbitSystem && bag.solar) {
+    bag.solar.root.updateMatrixWorld(true)
+    bag.solar.star.getWorldPosition(_starWorld)
+    for (const planet of bag.solar.planets) {
+      const params = bodies.find((b) => b.id === planet.id)?.planet.params
+      const surf = params?.surface
+      if (!surf || surf.kind !== 'gas' || surf.escape <= 0) continue
+      alive.add(planet.id)
+      let tail = bag.systemTails.get(planet.id)
+      if (!tail) {
+        tail = createGasHalo(5000)
+        bag.scene.add(tail.points)
+        bag.systemTails.set(planet.id, tail)
+      }
+      planet.holder.getWorldPosition(_tailCenter)
+      _tailLight.copy(_starWorld).sub(_tailCenter)
+      if (_tailLight.lengthSq() < 1e-8) _tailLight.set(1, 0, 0)
+      _tailAxis.set(0, 1, 0).transformDirection(planet.mesh.matrixWorld)
+      planet.mesh.getWorldScale(_tailScale)
+      stepGasHalo(tail, dt, {
+        center: _tailCenter,
+        radius: planet.meanRadius * _tailScale.x,
+        axis: _tailAxis,
+        toLight: _tailLight,
+        strength: surf.escape,
+        colors: haloColors(params?.stoneColors),
+        fov,
+        viewportHeight: viewH,
+        // Planets are drawn small here; exaggerate the haze so it stays readable.
+        sizeMul: 2.2,
+      })
+    }
+  }
+  for (const [id, tail] of bag.systemTails) {
+    if (alive.has(id)) continue
+    disposeGasHalo(tail)
+    bag.systemTails.delete(id)
+  }
+}
+
 /** Heatmap / timelapse only make sense on the studio fossil (not system bodies, interior or walk). */
 function studioDebugOk(bag: SceneBag) {
   return !bag.orbitSystem && !bag.interiorView && !bag.surfaceView && bag.surfaceBodyId === null
@@ -1093,6 +1235,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     approachPair = null,
     onPickCollideTarget,
     debug = DEFAULT_DEBUG,
+    showWorld = true,
+    showAxesGizmo = true,
     onDebugEvent,
     onDebugStats,
   },
@@ -1120,6 +1264,10 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
   const approachPairRef = useRef(approachPair)
   const onPickCollideTargetRef = useRef(onPickCollideTarget)
   const debugRef = useRef(debug)
+  const showWorldRef = useRef(showWorld)
+  const showAxesGizmoRef = useRef(showAxesGizmo)
+  showWorldRef.current = showWorld
+  showAxesGizmoRef.current = showAxesGizmo
   const onDebugEventRef = useRef(onDebugEvent)
   const onDebugStatsRef = useRef(onDebugStats)
   const orbitPickRaycaster = useRef(new THREE.Raycaster())
@@ -1241,6 +1389,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.rock.material = bag.material
       const collisionVis = bag.collisionDebug?.group.visible ?? false
       if (bag.collisionDebug) bag.collisionDebug.group.visible = false
+      const tailVis = bag.escapeTail?.points.visible ?? false
+      if (bag.escapeTail) bag.escapeTail.points.visible = false
       if (wasOrbit && bag.solar) {
         bag.solar.root.visible = false
         bag.rock.visible = true
@@ -1256,6 +1406,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       if (bag.atmosphere) bag.atmosphere.points.visible = atmoWas
       bag.rock.material = rockMat
       if (bag.collisionDebug) bag.collisionDebug.group.visible = collisionVis
+      if (bag.escapeTail) bag.escapeTail.points.visible = tailVis
       if (wasOrbit && bag.solar) {
         bag.solar.root.visible = solarVisible
         bag.rock.visible = false
@@ -1379,6 +1530,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     // envMapIntensity, and plain rock uses 0, so the original stone look is unchanged.
     const studioEnv = createStudioEnvironment(renderer)
     setSharedStudioEnvironment(studioEnv)
+    // Background-compile every surface variant so first picks do not freeze the page.
+    window.setTimeout(() => void prewarmSurfacePrograms(renderer, scene, camera), 1500)
 
     const rock = new THREE.Mesh(new THREE.BufferGeometry(), material)
     scene.add(rock)
@@ -1444,6 +1597,10 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         hidden: true,
       }),
       collisionDebug: null,
+      escapeTail: null,
+      gasScape: null,
+      surfaceEye: SURFACE_EYE_HEIGHT,
+      systemTails: new Map(),
       perf: createPerfOverlay(container),
       lastBuildMs: 0,
     }
@@ -1463,11 +1620,9 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       p: FossilParams,
       radiusMin: number,
       radiusMax: number,
-      seaRadius: number,
     ) => {
       applyStoneNoiseParams(bag.material, {
         surface: p.surface,
-        seaRadius,
         colors: p.stoneColors,
         colorAlts: p.colorAlts,
         seed,
@@ -1503,7 +1658,6 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
           radiusMax: built.radiusMax,
           scars: built.scars,
           surface: built.params.surface,
-          seaRadius: built.seaRadius,
         })
         bag.seed = built.seed
         bag.surfaceBodyId = focus.id
@@ -1537,7 +1691,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       const prev = bag.rock.geometry
       const buildT0 = performance.now()
       // Walking the plain fossil too: dense mesh so a low eye does not see big flat facets.
-      const { geometry, seed, regions, radiusMin, radiusMax, seaRadius } = buildFossilGeometry(
+      const { geometry, seed, regions, radiusMin, radiusMax } = buildFossilGeometry(
         p,
         bag.surfaceView ? { frequency: SURFACE_MESH_DETAIL } : undefined,
       )
@@ -1555,7 +1709,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.rock.geometry = geometry
       bag.rock.userData.denseSurface = bag.surfaceView
       prev.dispose()
-      applyStoneAppearance(seed, p, radiusMin, radiusMax, seaRadius)
+      applyStoneAppearance(seed, p, radiusMin, radiusMax)
       onSeedChangeRef.current(seed)
       bag.seed = seed
       rebuildStudioAtmosphere(bag, seed, atmosphereRef.current, wireframeRef.current)
@@ -1722,6 +1876,9 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       const tNow = bag.clock.elapsedTime
       setStoneTime(bag.material, tNow)
       if (bag.solar) for (const planet of bag.solar.planets) setStoneTime(planet.material, tNow)
+      // World helpers: Edit studio only, and only while the World toggle is on.
+      bag.worldGroup.visible =
+        bag.viewportMode === 'edit' && !bag.orbitSystem && !isLookAroundView(bag) && showWorldRef.current
       const nameOf = (id: string) => systemBodiesRef.current.find((b) => b.id === id)?.label ?? id.slice(-4)
 
       if (bag.orbitSystem && bag.solar) {
@@ -1826,6 +1983,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         if (bag.surfaceView) {
           stepSurfaceFps(bag, dt)
           updateSurfaceSun(bag)
+          const walkSurf = (surfaceBodyRef.current?.planet.params ?? paramsRef.current).surface
+          syncGasScape(bag, dt, walkSurf?.kind === 'gas')
           updateSurfaceGuideArrow(bag, surfaceBodyRef.current)
           updateSurfaceDustFx(bag, surfaceBodyRef.current, dt)
         }
@@ -1833,6 +1992,9 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
           stepAtmosphere(bag.atmosphere, dt, bag.rock.geometry)
         }
       }
+
+      if (!bag.surfaceView && bag.gasScape) syncGasScape(bag, dt, false)
+      syncEscapeTails(bag, dt, paramsRef.current, systemBodiesRef.current, container.clientHeight)
 
       if (bag.fx) {
         if (bag.surfaceView) bag.rock.getWorldPosition(bag.fx.anchor)
@@ -1847,14 +2009,23 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.renderer.render(bag.scene, bag.camera)
       bag.labelRenderer.render(bag.scene, bag.camera)
 
-      if (bag.viewportMode === 'edit' && !bag.orbitSystem && !isLookAroundView(bag)) {
+      if (
+        bag.viewportMode === 'edit' &&
+        !bag.orbitSystem &&
+        !isLookAroundView(bag) &&
+        showAxesGizmoRef.current
+      ) {
         const w = container.clientWidth
         const h = container.clientHeight
         const size = Math.min(88, Math.floor(Math.min(w, h) * 0.16))
-        const margin = 14
-        const topChrome = 52
-        const vx = w - size - margin
-        const vy = h - size - margin - topChrome
+        // Sit just left of the Edit tool column (which itself sits left of the palette),
+        // so the gizmo never ends up under the palette.
+        const cRect = container.getBoundingClientRect()
+        const tools = container.parentElement?.querySelector('.edit-tools')?.getBoundingClientRect()
+        const left = tools ? tools.left - cRect.left - size - 8 : w - size - 14
+        const top = tools ? tools.top - cRect.top : 66
+        const vx = Math.max(0, Math.round(left))
+        const vy = Math.max(0, Math.round(h - top - size))
         bag.axesCorner.camera.position
           .copy(bag.camera.position)
           .sub(bag.controls.target)
@@ -2022,6 +2193,12 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       studioEnv.dispose()
       disposeCollisionDebug(bag.collisionDebug)
       bag.collisionDebug = null
+      disposeGasHalo(bag.escapeTail)
+      bag.escapeTail = null
+      disposeGasScape(bag.gasScape)
+      bag.gasScape = null
+      for (const tail of bag.systemTails.values()) disposeGasHalo(tail)
+      bag.systemTails.clear()
       bag.heatmapMaterial.dispose()
       bag.timelapseHud.remove()
       bag.perf.el.remove()

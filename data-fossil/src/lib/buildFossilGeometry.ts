@@ -3,6 +3,7 @@ import { createFbm3D } from './noise3d'
 import { buildDigitRegions, sampleDigitBump } from './digitRegions'
 import { hashDigits } from './hashDigits'
 import { buildLandformSites, sampleLandforms } from './landforms'
+import { createIceRelief } from './iceShell'
 import { normalizeMeshResolution, type DigitRegion, type FossilParams } from './types'
 
 const GOLDEN = (1 + Math.sqrt(5)) / 2
@@ -116,8 +117,6 @@ export type FossilBuildResult = {
   /** Actual displaced radius range — used as the Height Tint LUT domain. */
   radiusMin: number
   radiusMax: number
-  /** Flat sea radius (0 = no ocean). */
-  seaRadius: number
 }
 
 /** The four radial displacement terms at one unit-sphere direction (before the radius clamp). */
@@ -137,11 +136,14 @@ export const DISPLACEMENT_RADIUS_FLOOR = 0.18
 export function createDisplacementSampler(params: FossilParams) {
   const seed = hashDigits(params.digits)
   const regions = buildDigitRegions(params.digits, params.digitStrength)
-  const fbm = createFbm3D(seed, params.fbmOctaves)
+  // Formation rule (liquid): hydrostatic equilibrium — only broad, smooth lobes survive.
+  const liquid = params.surface?.kind === 'liquid'
+  const fbm = createFbm3D(seed, liquid ? Math.min(2, params.fbmOctaves) : params.fbmOctaves)
   const grainFbm = createFbm3D((seed ^ 0xa5a5a5a5) >>> 0 || 1, 3, 0.45)
   const grainScale = params.noiseScale * 6.5
-  const grainAmp = params.normalStrength * 0.04
-  const landformSites = buildLandformSites(seed, params.landformLayers)
+  const grainAmp = liquid ? 0 : params.normalStrength * 0.04
+  const landformSites = liquid ? [] : buildLandformSites(seed, params.landformLayers)
+  const iceRelief = params.surface?.kind === 'ice' ? createIceRelief(seed) : null
 
   // Formation rule: the surface class scales all solid relief (gas giants have none).
   const relief = params.surface?.relief ?? 1
@@ -152,7 +154,8 @@ export function createDisplacementSampler(params: FossilParams) {
       relief
     out.digit = sampleDigitBump(dx, dy, dz, regions) * relief
     out.grain = grainFbm(dx * grainScale, dy * grainScale, dz * grainScale) * grainAmp * relief
-    out.landform = sampleLandforms(dx, dy, dz, landformSites) * relief
+    out.landform =
+      (sampleLandforms(dx, dy, dz, landformSites) + (iceRelief ? iceRelief(dx, dy, dz) : 0)) * relief
     return out
   }
 
@@ -176,8 +179,10 @@ export function buildFossilGeometry(
   const surface = params.surface
   // Crystal faces: a coarse mesh is the facet layout itself, so it wins over any resolution.
   const facets = surface?.facets ?? 0
+  // Ice cracks / ridges need a finer mesh than plain rock to stay smooth (no sawtooth).
+  const minFreq = surface?.kind === 'ice' ? 36 : 0
   const base = createIcosphereGeometry(
-    facets > 0 ? facets : (opts.frequency ?? normalizeMeshResolution(params.detail)),
+    facets > 0 ? facets : Math.max(minFreq, opts.frequency ?? normalizeMeshResolution(params.detail)),
   )
   const positions = base.attributes.position
   if (!positions) {
@@ -217,17 +222,10 @@ export function buildFossilGeometry(
     uvs[i * 2 + 1] = v
   }
 
-  // Formation rule: liquid settles on one equipotential — everything below sea level floods flat.
-  let seaRadius = 0
-  const seaLevel = surface?.seaLevel ?? 0
-  if (seaLevel > 0 && Number.isFinite(rMin) && rMax > rMin) {
-    seaRadius = rMin + seaLevel * (rMax - rMin)
-    rMin = seaRadius
-  }
   // Formation rule: fast spin flattens fluid bodies at the poles (oblate spheroid).
   const flatten = 1 - (surface?.oblateness ?? 0)
   for (let i = 0; i < count; i++) {
-    const r = Math.max(radii[i]!, seaRadius)
+    const r = radii[i]!
     out[i * 3]! *= r
     out[i * 3 + 1]! *= r * flatten
     out[i * 3 + 2]! *= r
@@ -249,7 +247,7 @@ export function buildFossilGeometry(
     rMax = mid + 0.01
   }
 
-  return { geometry: base, seed, regions, radiusMin: rMin, radiusMax: rMax, seaRadius }
+  return { geometry: base, seed, regions, radiusMin: rMin, radiusMax: rMax }
 }
 
 /** Compare two builds for determinism tests (same params → identical positions). */

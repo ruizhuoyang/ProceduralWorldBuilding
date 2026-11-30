@@ -6,7 +6,7 @@
 // *geometry* (formation rules) as well as the *look* (principled-BSDF channels).
 import * as THREE from 'three'
 
-export type SurfaceKind = 'metal' | 'rock' | 'crystal' | 'ocean' | 'ice' | 'gas'
+export type SurfaceKind = 'metal' | 'rock' | 'crystal' | 'liquid' | 'ice' | 'gas'
 
 /** Look + formation channels. Mirrors a principled BSDF, plus a few planet-only inputs. */
 export type SurfaceMaterial = {
@@ -26,17 +26,19 @@ export type SurfaceMaterial = {
   iridescence: number
   /** Studio reflections (environment map) strength. */
   envIntensity: number
+  /** Glints: rim dust on liquid / frost, star points on crystal facets. */
+  sparkle: number
   // ── Formation (geometry) ──
   /** Multiplier on every displacement term — solid crust height. */
   relief: number
-  /** 0 = dry; else fraction of the radius range flooded to a flat sea. */
-  seaLevel: number
-  /** 0 = smooth; else icosphere frequency used as large flat crystal faces. */
+  /** 0 = smooth; else icosphere frequency used as flat crystal faces (higher = smaller). */
   facets: number
   /** Latitude cloud bands (gas giants). */
   bands: number
   /** Polar flattening from fast spin (Jupiter ≈ 0.065). */
   oblateness: number
+  /** Gas giants: how much haze circles the planet (key kept as `escape` for saved data). */
+  escape: number
 }
 
 export type FormationZone = 'inner' | 'habitable' | 'frost' | 'outer'
@@ -74,15 +76,16 @@ const base = (kind: SurfaceKind, m: Partial<SurfaceMaterial>): SurfaceMaterial =
   sheen: 0,
   iridescence: 0,
   envIntensity: 0,
+  sparkle: 0,
   relief: 1,
-  seaLevel: 0,
   facets: 0,
   bands: 0,
   oblateness: 0,
+  escape: 0,
   ...m,
 })
 
-/** Condensation order: hottest (innermost) first. */
+/** Palette order (roughly the condensation sequence, inner → outer disk). */
 export const SURFACE_PRESETS: SurfacePreset[] = [
   {
     kind: 'metal',
@@ -125,6 +128,37 @@ export const SURFACE_PRESETS: SurfacePreset[] = [
     material: base('rock', {}),
   },
   {
+    kind: 'liquid',
+    label: 'Liquid',
+    short: 'Water world',
+    zone: 'habitable',
+    au: [0.95, 1.7],
+    tempK: '273–373 K',
+    density: '1.0–2',
+    composition: 'Global liquid water over a small rock core',
+    formation:
+      'Water from beyond the frost line stays liquid only inside the habitable zone. A fluid body relaxes to hydrostatic equilibrium: no sharp grain, only smooth, slowly flowing lobes.',
+    rules: [
+      'Smooth hydrostatic surface (fBm ≤ 2 octaves, no grain, no landforms)',
+      'Clear refraction IOR 1.33, flowing surface, thin-film iridescence',
+    ],
+    // Saturated water blue with a peach accent (the warm caustic highlights of liquid glass).
+    colors: ['#5f9be0', '#2f63b8', '#f0b6a2'],
+    colorAlts: [0, 0.7, 1],
+    heightBlend: 0.5,
+    material: base('liquid', {
+      roughness: 0.05,
+      transmission: 1,
+      ior: 1.333,
+      thickness: 1.6,
+      clearcoat: 1,
+      iridescence: 0.55,
+      envIntensity: 1.6,
+      sparkle: 0.35,
+      relief: 1.1,
+    }),
+  },
+  {
     kind: 'crystal',
     label: 'Crystal',
     short: 'Silica glass',
@@ -134,70 +168,54 @@ export const SURFACE_PRESETS: SurfacePreset[] = [
     density: '2.65',
     composition: 'SiO₂ — quartz / smoky quartz',
     formation:
-      'Silica-rich melt that cooled slowly grows large crystal faces; fast quenching gives glass. Faces are flat planes, not wrinkles.',
-    rules: ['Large flat facets (low-frequency mesh)', 'Transmission + IOR 1.54, face striations'],
-    colors: ['#e6eef0', '#9fb6bb', '#4d5458'],
+      'Silica-rich melt that cooled slowly grows crystal faces; impacts shatter them into many small facets. Faces are flat planes, not wrinkles.',
+    rules: ['Many small flat facets (facet mesh, jittered face tilt)', 'Transmission + IOR 1.54, star-point glints'],
+    // Smoky black glass: the facets are lit by reflections, not by a pale body colour.
+    colors: ['#07090b', '#141b21', '#2c3942'],
     colorAlts: [0, 0.6, 1],
     heightBlend: 0.55,
     material: base('crystal', {
-      roughness: 0.06,
-      transmission: 0.85,
+      roughness: 0.04,
+      transmission: 0.55,
       ior: 1.544,
       thickness: 1.4,
       clearcoat: 1,
-      iridescence: 0.25,
-      envIntensity: 1.4,
-      relief: 0.9,
-      facets: 4,
-    }),
-  },
-  {
-    kind: 'ocean',
-    label: 'Ocean',
-    short: 'Aquifer world',
-    zone: 'habitable',
-    au: [0.95, 1.7],
-    tempK: '273–373 K',
-    density: '2–4',
-    composition: 'Rock core, liquid-water ocean',
-    formation:
-      'Water delivered from beyond the frost line stays liquid only inside the habitable zone. Low ground floods to one equipotential sea.',
-    rules: ['Sea level floods low terrain flat', 'Glossy water, shoreline + snow from the height LUT'],
-    colors: ['#0b2d4a', '#1f6b80', '#b8a77a', '#56693f', '#eef2f2'],
-    colorAlts: [0, 0.06, 0.16, 0.45, 1],
-    heightBlend: 1,
-    material: base('ocean', {
-      roughness: 0.75,
-      clearcoat: 0.6,
-      envIntensity: 0.8,
-      relief: 1,
-      seaLevel: 0.45,
+      iridescence: 0.2,
+      envIntensity: 1.5,
+      sparkle: 0.8,
+      relief: 0.55,
+      facets: 14,
     }),
   },
   {
     kind: 'ice',
     label: 'Ice',
-    short: 'Frost-line ice',
+    short: 'Ice shell',
     zone: 'frost',
     au: [2.7, 30],
     tempK: '< 150 K',
     density: '1–2',
-    composition: 'Water / CO₂ / NH₃ ices over rock',
+    composition: 'Water / CO₂ / NH₃ ice shell over rock',
     formation:
-      'Beyond the frost line water freezes onto dust, tripling the solid mass. Warm ice creeps, so tall relief relaxes over time.',
-    rules: ['Relief × 0.55 — viscous relaxation', 'Translucent frosted ice, blue fracture veins'],
-    colors: ['#f2f6f8', '#cfe1ea', '#8fb3c7'],
-    colorAlts: [0, 0.5, 1],
-    heightBlend: 0.6,
+      'Beyond the frost line water freezes onto dust. Tidal flexing cracks the frozen shell into plates with pressure ridges, and sunlight sublimates the surface into sharp ice blades (penitentes).',
+    rules: [
+      'Shell cracks into plates: crevasses + pressure ridges',
+      'Penitente spikes; warm ice still relaxes broad relief (× 0.7)',
+      'Matte snow, glossy blue glacial ice in lows and cracks, blue halo',
+    ],
+    colors: ['#8fbbd6', '#e3edf4', '#ffffff'],
+    colorAlts: [0, 0.35, 1],
+    heightBlend: 0.85,
     material: base('ice', {
-      roughness: 0.32,
-      transmission: 0.3,
+      roughness: 0.78,
+      transmission: 0.1,
       ior: 1.31,
-      thickness: 0.8,
-      clearcoat: 0.5,
-      sheen: 0.4,
-      envIntensity: 0.9,
-      relief: 0.55,
+      thickness: 0.6,
+      clearcoat: 0.3,
+      sheen: 0.5,
+      envIntensity: 0.7,
+      sparkle: 0.25,
+      relief: 0.7,
     }),
   },
   {
@@ -210,8 +228,12 @@ export const SURFACE_PRESETS: SurfacePreset[] = [
     density: '0.7–1.6',
     composition: 'Hydrogen, helium, ammonia clouds',
     formation:
-      'An icy core of ~10 Earth masses grows past the frost line and runs away, pulling in disk gas. No solid surface — fast spin flattens it into bands.',
-    rules: ['No solid relief (× 0.04), landforms vanish', 'Oblate spheroid + latitude cloud bands and a storm'],
+      'An icy core of ~10 Earth masses grows past the frost line and runs away, pulling in disk gas. No solid surface — fast spin flattens it and shears the clouds into flowing belts and zones. Haze lifted off the cloud tops stays bound and circles the planet.',
+    rules: [
+      'No solid relief (× 0.04), landforms vanish',
+      'Oblate spheroid; belts and zones flow along alternating jets, one spinning storm',
+      'Circling gas: a sheared haze disk orbits the equator and sinks back into the clouds',
+    ],
     colors: ['#e9dcc4', '#c79a6b', '#8c5a3c', '#efe7d8', '#b07a55'],
     colorAlts: [0, 0.25, 0.5, 0.75, 1],
     heightBlend: 1,
@@ -222,6 +244,7 @@ export const SURFACE_PRESETS: SurfacePreset[] = [
       relief: 0.04,
       bands: 9,
       oblateness: 0.065,
+      escape: 0.6,
     }),
   },
 ]
@@ -245,11 +268,12 @@ export const SURFACE_RANGES = {
   sheen: [0, 1],
   iridescence: [0, 1],
   envIntensity: [0, 2],
+  sparkle: [0, 1],
   relief: [0, 1.5],
-  seaLevel: [0, 0.9],
-  facets: [0, 10],
+  facets: [0, 24],
   bands: [0, 24],
   oblateness: [0, 0.15],
+  escape: [0, 1],
 } as const satisfies Record<Exclude<keyof SurfaceMaterial, 'kind'>, readonly [number, number]>
 
 function clampNum(v: unknown, lo: number, hi: number, fallback: number) {
@@ -263,7 +287,9 @@ function clampNum(v: unknown, lo: number, hi: number, fallback: number) {
  */
 export function normalizeSurface(raw: unknown): SurfaceMaterial {
   const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  const kind: SurfaceKind = SURFACE_KINDS.includes(src.kind as SurfaceKind) ? (src.kind as SurfaceKind) : 'rock'
+  // Saves from the first material version used 'ocean'; it became the Liquid class.
+  const rawKind = src.kind === 'ocean' ? 'liquid' : src.kind
+  const kind: SurfaceKind = SURFACE_KINDS.includes(rawKind as SurfaceKind) ? (rawKind as SurfaceKind) : 'rock'
   const preset = surfacePreset(kind).material
   const out = { kind } as SurfaceMaterial
   for (const key of Object.keys(SURFACE_RANGES) as (keyof typeof SURFACE_RANGES)[]) {
@@ -275,42 +301,43 @@ export function normalizeSurface(raw: unknown): SurfaceMaterial {
 
   switch (kind) {
     case 'gas':
-      // No solid surface: no crust relief, facets, oceans, metal or glass.
+      // No solid surface: no crust relief, facets, metal or glass.
       out.relief = Math.min(out.relief, 0.15)
       out.facets = 0
-      out.seaLevel = 0
       out.metalness = 0
       out.transmission = 0
       out.bands = Math.max(out.bands, 3)
       break
-    case 'ocean':
-      out.seaLevel = Math.max(out.seaLevel, 0.15)
+    case 'liquid':
+      // A fluid body: no facets, bands or metal; it stays clear.
       out.facets = 0
       out.bands = 0
-      out.oblateness = Math.min(out.oblateness, 0.02)
+      out.metalness = 0
+      out.transmission = Math.max(out.transmission, 0.5)
+      out.oblateness = Math.min(out.oblateness, 0.03)
       break
     case 'crystal':
-      out.facets = Math.max(out.facets, 2)
-      out.seaLevel = 0
+      out.facets = Math.max(out.facets, 4)
       out.bands = 0
       break
     case 'metal':
       out.metalness = Math.max(out.metalness, 0.6)
-      out.seaLevel = 0
       out.bands = 0
       break
     default:
       out.bands = 0
-      if (kind !== 'ice') out.seaLevel = 0
   }
-  // Facets need a coarse mesh: frequency 2–10 only.
-  if (out.facets > 0 && out.facets < 2) out.facets = 2
+  // Only an envelope of free gas can stream away.
+  if (kind !== 'gas') out.escape = 0
   return out
 }
 
 /** Integer shader id for the stone shader's per-class branches. */
+/** Fixed ids — they must match the KIND_* defines in the stone shader, whatever the palette order. */
+const KIND_IDS: Record<SurfaceKind, number> = { metal: 0, rock: 1, crystal: 2, liquid: 3, ice: 4, gas: 5 }
+
 export function surfaceKindId(kind: SurfaceKind): number {
-  return SURFACE_KINDS.indexOf(kind)
+  return KIND_IDS[kind]
 }
 
 let sharedEnv: THREE.Texture | null = null
@@ -355,8 +382,11 @@ export function applySurfacePhysical(
     material.iridescence = surface.iridescence
     material.iridescenceIOR = 1.3
     material.specularIntensity = surface.kind === 'gas' ? 0.3 : 1
-    material.attenuationColor.set(surface.kind === 'crystal' ? '#c9d6d8' : '#d6ecf5')
-    material.attenuationDistance = surface.kind === 'crystal' ? 2.5 : 1.2
+    const tint = { crystal: '#9fb0b8', liquid: '#3f7fd0', ice: '#d6ecf5' } as Record<string, string>
+    material.attenuationColor.set(tint[surface.kind] ?? '#ffffff')
+    material.attenuationDistance = surface.kind === 'liquid' ? 1.8 : surface.kind === 'crystal' ? 2.2 : 1.2
+    // Liquid film: wide thin-film range → the soft rainbow sheen of a soap / water skin.
+    material.iridescenceThicknessRange = surface.kind === 'liquid' ? [120, 720] : [100, 400]
   }
   if (facetsChanged) material.needsUpdate = true
 }
@@ -433,4 +463,13 @@ export const ZONE_AXIS_AU: [number, number] = [0.15, 40]
 export function auToAxis(au: number): number {
   const [lo, hi] = ZONE_AXIS_AU
   return (Math.log(au) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))
+}
+
+/**
+ * How much of the studio environment is seen *through* the body (refraction).
+ * Physical transmission alone only sees opaque scene objects — black space here.
+ */
+export function surfaceRefraction(surface: SurfaceMaterial): number {
+  const k = { liquid: 1, ice: 0.5, crystal: 0.35 } as Partial<Record<SurfaceKind, number>>
+  return surface.transmission * (k[surface.kind] ?? 0)
 }
