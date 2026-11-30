@@ -44,6 +44,7 @@ import { prewarmSurfacePrograms } from '../lib/materialBalls'
 import type { SurfaceKind } from '../lib/surfaceMaterial'
 import { createGasHalo, disposeGasHalo, stepGasHalo, type GasHalo } from '../lib/gasHalo'
 import { createGasScape, disposeGasScape, stepGasScape, type GasScape } from '../lib/gasScape'
+import { createMarkPlumes, disposeMarkPlumes, stepMarkPlumes, type MarkPlumes, type PlumeMark } from '../lib/markPlumes'
 import {
   anatomyClipPlanes,
   createPlanetAnatomy,
@@ -215,9 +216,14 @@ type SceneBag = {
   systemTails: Map<string, GasHalo>
   /** Cloud sea + glowing sky while walking a gas giant. */
   gasScape: GasScape | null
+  /** Surface walk: a smoke column rising from every landmark. */
+  markPlumes: MarkPlumes | null
   /** Interior view: cutaway anatomy (layered cut faces, labels). */
   anatomy: PlanetAnatomy | null
   anatomyPlanes: THREE.Plane[]
+  /** Last anatomy camera goal applied, and the glide toward it. */
+  anatomyGoalSeen: number
+  anatomyCam: { fromP: THREE.Vector3; fromT: THREE.Vector3; t: number } | null
   /** Eye height of the surface walk (higher above a gas giant's cloud deck). */
   surfaceEye: number
   perf: PerfOverlay
@@ -367,10 +373,15 @@ function buildWorldHelpers(group: THREE.Group) {
 
   const grid = new THREE.GridHelper(6, 12, 0x5a4a36, 0x2a251f)
   grid.position.y = -1.35
+  grid.name = 'worldGrid'
   group.add(grid)
 
+  // The planet's X/Y/Z axes belong to the AXES toggle, not WORLD (which is grid + label).
+  const axesGroup = new THREE.Group()
+  axesGroup.name = 'worldAxes'
+  group.add(axesGroup)
   const axes = new THREE.AxesHelper(1.35)
-  group.add(axes)
+  axesGroup.add(axes)
 
   const tips: { text: string; color: string; pos: [number, number, number] }[] = [
     { text: 'X', color: '#e05050', pos: [1.45, 0, 0] },
@@ -384,7 +395,7 @@ function buildWorldHelpers(group: THREE.Group) {
     el.textContent = tip.text
     const label = new CSS2DObject(el)
     label.position.set(...tip.pos)
-    group.add(label)
+    axesGroup.add(label)
   }
 
   const worldEl = document.createElement('div')
@@ -392,7 +403,22 @@ function buildWorldHelpers(group: THREE.Group) {
   worldEl.textContent = 'World'
   const worldLabel = new CSS2DObject(worldEl)
   worldLabel.position.set(0, -1.35, 2.85)
+  worldLabel.name = 'worldLabel'
   group.add(worldLabel)
+}
+
+/** Edit studio helpers: WORLD shows the grid + label, AXES the planet's X/Y/Z axes. */
+function syncWorldHelpers(bag: SceneBag, studio: boolean, showWorld: boolean, showAxes: boolean) {
+  bag.worldGroup.visible = studio && (showWorld || showAxes)
+  for (const child of bag.worldGroup.children) {
+    const on = child.name === 'worldAxes' ? showAxes : showWorld
+    child.visible = on
+    // CSS2D labels are DOM: hide them explicitly, a hidden parent alone may not.
+    child.traverse((o) => {
+      if (o instanceof CSS2DObject) o.visible = on && studio
+    })
+    if (child instanceof CSS2DObject) child.visible = on && studio
+  }
 }
 
 const TONE_MAPPING_EXPOSURE = 1.15
@@ -535,7 +561,12 @@ function snapOrbitControls(
 function setOrbitCamera(bag: SceneBag, on: boolean) {
   applyStudioLens(bag)
   if (on) {
-    snapOrbitControls(bag, ORBIT_HOME.position, ORBIT_HOME.target, { min: 3, max: 48 })
+    // Frame the outermost orbit (apoapsis) instead of a fixed far shot.
+    let reach = 0
+    for (const p of bag.solar?.planets ?? []) reach = Math.max(reach, p.semiMajor * (1 + p.eccentricity))
+    const dist = reach > 0 ? Math.max(6.5, reach * 1.6 + 1.5) : ORBIT_HOME.position.length() * 0.62
+    const pos = ORBIT_HOME.position.clone().normalize().multiplyScalar(dist)
+    snapOrbitControls(bag, pos, ORBIT_HOME.target, { min: 3, max: 48 })
   } else {
     snapOrbitControls(bag, HOME.position, HOME.target, { min: 1.2, max: 12 })
   }
@@ -944,13 +975,48 @@ function updateSurfaceDustFx(bag: SceneBag, body: SystemBody | null, dt: number)
   syncAmbientMist(fx, { rock: bag.rock, camera: bag.camera, active: true, dt })
   const scar = currentGuideScar(bag, body)
   bag.rock.localToWorld(bag._fxFoot.copy(fps.foot))
+  // The low guide haze is replaced by the landmark smoke columns (markPlumes).
   syncSurfaceDust(fx, {
     rock: bag.rock,
     scar,
     footWorld: bag._fxFoot,
     camera: bag.camera,
-    forceHide: !scar,
+    forceHide: true,
   })
+}
+
+const _plumeDir = new THREE.Vector3()
+const _plumeRay = new THREE.Raycaster()
+
+/** Surface walk: one smoke column per landmark, rebuilt when the marks or the mesh change. */
+function syncMarkPlumes(bag: SceneBag, body: SystemBody | null, dt: number, viewH: number) {
+  const scars = bag.surfaceView ? (body?.planet.scars ?? []) : []
+  if (scars.length === 0) {
+    if (bag.markPlumes) {
+      disposeMarkPlumes(bag.markPlumes)
+      bag.markPlumes = null
+    }
+    return
+  }
+  const key = `${bag.rock.geometry.uuid}|${scars.map((s) => s.localPoint.join(',')).join(';')}`
+  if (!bag.markPlumes || bag.markPlumes.key !== key) {
+    disposeMarkPlumes(bag.markPlumes)
+    bag.rock.updateMatrixWorld(true)
+    const marks: PlumeMark[] = []
+    scars.forEach((scar, i) => {
+      _plumeDir.set(...scar.localPoint)
+      if (_plumeDir.lengthSq() < 1e-10) return
+      _plumeDir.normalize()
+      // Drop onto the actual ground (crater floor) under the mark.
+      _plumeRay.set(_plumeDir.clone().multiplyScalar(6), _plumeDir.clone().negate())
+      const hit = _plumeRay.intersectObject(bag.rock, false)[0]
+      const base = hit ? hit.point.clone() : _plumeDir.clone()
+      marks.push({ base, up: _plumeDir.clone(), color: scar.color, seed: ((scar.imprintSeed ?? i * 17) % 997) / 997 })
+    })
+    bag.markPlumes = createMarkPlumes(marks, key)
+    bag.scene.add(bag.markPlumes.points)
+  }
+  stepMarkPlumes(bag.markPlumes, dt, bag.camera, viewH)
 }
 
 function resolveScarFromMemory(body: SystemBody | null, memory: SurfaceMemoryInfo): PlanetScar | null {
@@ -1049,16 +1115,44 @@ function syncAnatomy(bag: SceneBag, dt: number, kind: SurfaceKind, viewH: number
     if (bag.anatomy) {
       disposePlanetAnatomy(bag.anatomy)
       bag.anatomy = null
+      bag.anatomyCam = null
+      bag.material.visible = true
     }
     return
   }
   const key = `${kind}:${bag.rock.geometry.uuid}`
   if (!bag.anatomy || bag.anatomy.key !== key) {
     disposePlanetAnatomy(bag.anatomy)
-    bag.anatomy = createPlanetAnatomy(bag.rock.geometry, kind, bag.seed || 1, bag.anatomyPlanes, key)
+    bag.anatomy = createPlanetAnatomy(bag.rock.geometry, kind, bag.seed || 1, bag.anatomyPlanes, key, {
+      container: bag.renderer.domElement.parentElement ?? document.body,
+      canvas: bag.renderer.domElement,
+      camera: bag.camera,
+    })
     bag.rock.add(bag.anatomy.group)
+    bag.anatomyGoalSeen = bag.anatomy.goalVersion
+    bag.anatomyCam = null
   }
-  stepPlanetAnatomy(bag.anatomy, dt, bag.camera, viewH)
+  const a = bag.anatomy
+  stepPlanetAnatomy(a, dt, bag.camera, viewH)
+  // Outer surface of the stone fades out of the plate once the layers separate.
+  bag.material.visible = !a.hideRock
+  // Glide the camera to frame the cutaway / the stacked plate / the opened layer.
+  if (a.goalVersion !== bag.anatomyGoalSeen) {
+    bag.anatomyGoalSeen = a.goalVersion
+    bag.anatomyCam = { fromP: bag.camera.position.clone(), fromT: bag.controls.target.clone(), t: 0 }
+    bag.controls.minDistance = Math.min(bag.controls.minDistance, a.goal.minDistance)
+  }
+  const cam = bag.anatomyCam
+  if (cam) {
+    cam.t = Math.min(1, cam.t + Math.min(dt, 0.05) / 1.2)
+    const e = cam.t * cam.t * (3 - 2 * cam.t)
+    bag.camera.position.lerpVectors(cam.fromP, a.goal.position, e)
+    bag.controls.target.lerpVectors(cam.fromT, a.goal.target, e)
+    if (cam.t >= 1) {
+      bag.anatomyCam = null
+      bag.controls.minDistance = a.goal.minDistance
+    }
+  }
 }
 
 /** Gas giant walk: swap the starfield for the cloud sea, glowing haze and fog (and back). */
@@ -1626,8 +1720,11 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       collisionDebug: null,
       escapeTail: null,
       gasScape: null,
+      markPlumes: null,
       anatomy: null,
       anatomyPlanes: anatomyClipPlanes(),
+      anatomyGoalSeen: 0,
+      anatomyCam: null,
       surfaceEye: SURFACE_EYE_HEIGHT,
       systemTails: new Map(),
       perf: createPerfOverlay(container),
@@ -1908,9 +2005,13 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       const tNow = bag.clock.elapsedTime
       setStoneTime(bag.material, tNow)
       if (bag.solar) for (const planet of bag.solar.planets) setStoneTime(planet.material, tNow)
-      // World helpers: Edit studio only, and only while the World toggle is on.
-      bag.worldGroup.visible =
-        bag.viewportMode === 'edit' && !bag.orbitSystem && !isLookAroundView(bag) && showWorldRef.current
+      // Studio helpers: Edit only; WORLD toggles the grid, AXES the planet's axes.
+      syncWorldHelpers(
+        bag,
+        bag.viewportMode === 'edit' && !bag.orbitSystem && !isLookAroundView(bag),
+        showWorldRef.current,
+        showAxesGizmoRef.current,
+      )
       const nameOf = (id: string) => systemBodiesRef.current.find((b) => b.id === id)?.label ?? id.slice(-4)
 
       if (bag.orbitSystem && bag.solar) {
@@ -2019,6 +2120,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
           syncGasScape(bag, dt, walkSurf?.kind === 'gas')
           updateSurfaceGuideArrow(bag, surfaceBodyRef.current)
           updateSurfaceDustFx(bag, surfaceBodyRef.current, dt)
+          syncMarkPlumes(bag, surfaceBodyRef.current, dt, container.clientHeight)
         }
         if (bag.atmosphere && bag.atmosphereOn && bag.atmospherePlaying) {
           stepAtmosphere(bag.atmosphere, dt, bag.rock.geometry)
@@ -2026,6 +2128,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       }
 
       if (!bag.surfaceView && bag.gasScape) syncGasScape(bag, dt, false)
+      if (!bag.surfaceView && bag.markPlumes) syncMarkPlumes(bag, null, dt, container.clientHeight)
       {
         const interiorParams = surfaceBodyRef.current?.planet.params ?? paramsRef.current
         syncAnatomy(bag, dt, interiorParams.surface?.kind ?? 'rock', container.clientHeight)
@@ -2234,8 +2337,11 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.escapeTail = null
       disposeGasScape(bag.gasScape)
       bag.gasScape = null
+      disposeMarkPlumes(bag.markPlumes)
+      bag.markPlumes = null
       disposePlanetAnatomy(bag.anatomy)
       bag.anatomy = null
+      bag.material.visible = true
       for (const tail of bag.systemTails.values()) disposeGasHalo(tail)
       bag.systemTails.clear()
       bag.heatmapMaterial.dispose()

@@ -623,7 +623,7 @@ export default function App() {
               type="button"
               className={`edit-tools__btn${showAxesGizmo ? ' is-on' : ''}`}
               aria-pressed={showAxesGizmo}
-              title={showAxesGizmo ? 'Hide axes gizmo' : 'Show axes gizmo'}
+              title={showAxesGizmo ? 'Hide axes' : 'Show axes'}
               onClick={() => setShowAxesGizmo((v) => !v)}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
@@ -636,7 +636,7 @@ export default function App() {
               type="button"
               className={`edit-tools__btn${showWorld ? ' is-on' : ''}`}
               aria-pressed={showWorld}
-              title={showWorld ? 'Hide world grid + axes' : 'Show world grid + axes'}
+              title={showWorld ? 'Hide world grid' : 'Show world grid'}
               onClick={() => setShowWorld((v) => !v)}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>

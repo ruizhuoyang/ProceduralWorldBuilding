@@ -284,3 +284,114 @@
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45);
   flex: none;
 }
+
+.anatomy-label--pick {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+
+.anatomy-label--pick:hover {
+  color: var(--accent-hot);
+}
+
+/* Interior: Cutaway / Layers switch, top centre over the canvas. */
+.anatomy-hud {
+  position: absolute;
+  z-index: 6;
+  top: 1.35rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--glass);
+  backdrop-filter: blur(8px);
+}
+
+.anatomy-hud button {
+  height: 1.9rem;
+  padding: 0 0.95rem;
+  font: inherit;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.anatomy-hud button + button {
+  border-left: 1px solid var(--glass-border);
+}
+
+.anatomy-hud button:hover {
+  color: var(--text);
+}
+
+.anatomy-hud button.is-on {
+  color: var(--accent-hot);
+  background: var(--accent-fill-hot);
+}
+
+/* Opened layer: name, depth and a one-line note. */
+.anatomy-card {
+  position: absolute;
+  z-index: 6;
+  left: 1.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(17rem, calc(100% - 3rem));
+  padding: 0.9rem 1rem 1rem;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  border-left: 2px solid var(--accent);
+  border-radius: 2px;
+  backdrop-filter: blur(8px);
+}
+
+.anatomy-card[hidden] {
+  display: none;
+}
+
+.anatomy-card__title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.anatomy-card__meta {
+  margin: 0.35rem 0 0;
+  font-family: 'IBM Plex Mono', Consolas, monospace;
+  font-size: 0.66rem;
+  color: var(--accent);
+}
+
+.anatomy-card__note {
+  margin: 0.55rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.anatomy-card__back {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-hot);
+  background: none;
+  border: none;
+  cursor: pointer;
+}

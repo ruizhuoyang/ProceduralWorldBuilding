@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FossilHistoryEntry } from '../lib/history'
 import {
   ORBIT_DISTANCE_MAX,
   ORBIT_DISTANCE_MIN,
+  ORBIT_ECC_MAX,
   ORBIT_SHAPES,
   ORBIT_PACE_MAX,
   ORBIT_PACE_MIN,
@@ -59,6 +60,30 @@ export default function OrbitPalette({
   onToggleCollapse,
 }: OrbitPaletteProps) {
   const canCollide = bodies.length >= 2
+  // A selected body's card can be folded away without deselecting it (caret, or click outside).
+  const [foldedId, setFoldedId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!selectedId) return
+    // A click (not a drag — rotating the view must not fold it) anywhere outside the body list.
+    let down: { x: number; y: number; inside: boolean } | null = null
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null
+      down = { x: e.clientX, y: e.clientY, inside: !!el?.closest('.layer-list') }
+    }
+    const onUp = (e: PointerEvent) => {
+      const d = down
+      down = null
+      if (!d || d.inside || collideSelectMoverId) return
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return
+      setFoldedId(selectedId)
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('pointerup', onUp)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('pointerup', onUp)
+    }
+  }, [selectedId, collideSelectMoverId])
   // Inline rename: which body is being edited, and the draft text.
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
@@ -119,15 +144,6 @@ export default function OrbitPalette({
         >
           Orbits
         </SwitchRow>
-        <FieldLabel htmlFor="orbit-shape" tip="Circle around the star, or a Kepler ellipse.">
-          Shape
-        </FieldLabel>
-        <PaletteSelect
-          id="orbit-shape"
-          value={settings.shape}
-          options={ORBIT_SHAPES}
-          onChange={(shape) => onSettingsChange({ shape })}
-        />
         <FieldLabel
           htmlFor="orbit-spread"
           tip="Spacing between auto-distance planets."
@@ -161,7 +177,8 @@ export default function OrbitPalette({
         ) : (
           <div className="layer-list">
             {bodies.map((body, index) => {
-              const expanded = selectedId === body.id
+              const expanded = selectedId === body.id && foldedId !== body.id
+              const orbitShape = body.orbit.shape ?? settings.shape
               const distance = resolveOrbitDistance(body.orbit, index, settings.spread)
               const scars = body.planet.scars.length
               const sources = sourceLabels(body)
@@ -209,6 +226,7 @@ export default function OrbitPalette({
                             startRename(body)
                             return
                           }
+                          setFoldedId(null)
                           onSelectBody(body.id)
                         }}
                       >
@@ -221,6 +239,24 @@ export default function OrbitPalette({
                       </button>
                     )}
                     <div className="layer-card__actions">
+                      <button
+                        type="button"
+                        className={`layer-card__fold${expanded ? ' is-open' : ''}`}
+                        title={expanded ? 'Collapse' : 'Expand'}
+                        aria-label={expanded ? `Collapse ${body.label}` : `Expand ${body.label}`}
+                        aria-expanded={expanded}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          if (expanded) {
+                            setFoldedId(body.id)
+                            return
+                          }
+                          setFoldedId(null)
+                          onSelectBody(body.id)
+                        }}
+                      >
+                        ›
+                      </button>
                       <button
                         type="button"
                         className="layer-card__remove"
@@ -273,6 +309,39 @@ export default function OrbitPalette({
                           onOrbitChange(body.id, { distance: Number(e.target.value) })
                         }
                       />
+                      <FieldLabel
+                        htmlFor={`orbit-shape-${body.id}`}
+                        tip="This planet's orbit: a circle, or a Kepler ellipse with the star at one focus."
+                      >
+                        Shape
+                      </FieldLabel>
+                      <PaletteSelect
+                        id={`orbit-shape-${body.id}`}
+                        value={orbitShape}
+                        options={ORBIT_SHAPES}
+                        onChange={(shape) => onOrbitChange(body.id, { shape })}
+                      />
+                      {orbitShape === 'ellipse' ? (
+                        <>
+                          <FieldLabel
+                            htmlFor={`orbit-ecc-${body.id}`}
+                            tip="How stretched the ellipse is: 0 = circle."
+                            value={body.orbit.eccentricity.toFixed(2)}
+                          >
+                            Eccentricity
+                          </FieldLabel>
+                          <input
+                            id={`orbit-ecc-${body.id}`}
+                            className="controls__slider"
+                            type="range"
+                            min={0.02}
+                            max={ORBIT_ECC_MAX}
+                            step={0.01}
+                            value={body.orbit.eccentricity}
+                            onChange={(e) => onOrbitChange(body.id, { eccentricity: Number(e.target.value) })}
+                          />
+                        </>
+                      ) : null}
                       <FieldLabel
                         htmlFor={`orbit-tilt-${body.id}`}
                         tip="Orbit plane tilt."

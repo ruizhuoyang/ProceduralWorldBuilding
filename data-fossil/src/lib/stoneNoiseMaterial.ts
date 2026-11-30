@@ -559,6 +559,18 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
             float halo = 1.0 - smoothstep(edge * 0.55, edge * 1.18, angW);
             float core = 1.0 - smoothstep(edge * 0.08, edge * 0.72, angW);
             float fall = max(core, halo * 0.78);
+            // Cyclone spiral around the mark: log-spiral arms in the fossil's colour, winding
+            // slowly into the imprint — readable from a distance on the surface walk.
+            // Fixed ground footprint (~0.22 of a planet radius) so the arms read at walking scale.
+            float sr = ang / 0.22;
+            if (sr < 1.0) {
+              float spiral = 0.5 + 0.5 * sin(theta * 2.0 - log(max(ang, 1e-4) / 0.22) * 6.0 + uTime * 0.25 + uScarSeed[si] * 0.013);
+              float arms = smoothstep(0.45, 0.9, spiral + (edgeNoise - 0.5) * 0.4);
+              float env = smoothstep(0.03, 0.2, sr) * (1.0 - smoothstep(0.6, 1.0, sr));
+              // Dark, stained arms with paler gaps between them.
+              c = mix(c, uScarColor[si] * 0.55, arms * env * 0.75);
+              c = mix(c, min(vec3(1.0), c * 1.12), (1.0 - arms) * env * 0.35);
+            }
             if (fall <= 0.001) continue;
             float grain = fbm3(pos * uNoiseScale * 3.4 + seedOff() + float(si) * 5.1 + uScarSeed[si] * 0.002);
             // Extra fossil-texture mottling inside the stamp.
