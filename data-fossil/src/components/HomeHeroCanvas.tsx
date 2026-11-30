@@ -47,7 +47,8 @@ export default function HomeHeroCanvas() {
 
     const material = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 1,
+      // The stone shader keeps the original roughness look at 0.8 (rock).
+      roughness: 0.8,
       metalness: 0,
       flatShading: false,
     })

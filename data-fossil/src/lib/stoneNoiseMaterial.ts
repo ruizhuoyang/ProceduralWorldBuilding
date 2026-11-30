@@ -6,8 +6,9 @@ import {
 } from './fossilImprint'
 import { PLANET_SCAR_MAX } from './planetFormation'
 import { STONE_COLOR_MAX, normalizeColorAlts, normalizeStoneColors } from './types'
+import { applySurfacePhysical, surfaceKindId, type SurfaceMaterial } from './surfaceMaterial'
 
-const CACHE_KEY = 'data-fossil-stone-noise-v13-imprint'
+const CACHE_KEY = 'data-fossil-stone-noise-v14-surface'
 const PROFILE_FLOATS = PLANET_SCAR_MAX * IMPRINT_PROFILE_SAMPLES
 
 export type StoneScarParams = {
@@ -28,6 +29,10 @@ export type StoneNoiseParams = {
   radiusMin?: number
   radiusMax?: number
   scars?: StoneScarParams[]
+  /** Surface class + BSDF channels. Omitted = keep the material's current surface. */
+  surface?: SurfaceMaterial
+  /** Flat sea radius from the builder (0 = dry). */
+  seaRadius?: number
 }
 
 type StoneUniforms = {
@@ -46,6 +51,10 @@ type StoneUniforms = {
   uScarSeed: { value: number[] }
   uScarProfile: { value: Float32Array }
   uScarCount: { value: number }
+  uKind: { value: number }
+  uSeaRadius: { value: number }
+  uBands: { value: number }
+  uTime: { value: number }
 }
 
 function hexToVec3(hex: string): THREE.Vector3 {
@@ -102,6 +111,10 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
     uScarSeed: { value: Array.from({ length: PLANET_SCAR_MAX }, () => 1) },
     uScarProfile: { value: new Float32Array(PROFILE_FLOATS).fill(1) },
     uScarCount: { value: 0 },
+    uKind: { value: 1 },
+    uSeaRadius: { value: 0 },
+    uBands: { value: 0 },
+    uTime: { value: 0 },
   }
   material.userData.stoneUniforms = uniforms
 
@@ -125,6 +138,10 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
     shader.uniforms.uScarSeed = uniforms.uScarSeed
     shader.uniforms.uScarProfile = uniforms.uScarProfile
     shader.uniforms.uScarCount = uniforms.uScarCount
+    shader.uniforms.uKind = uniforms.uKind
+    shader.uniforms.uSeaRadius = uniforms.uSeaRadius
+    shader.uniforms.uBands = uniforms.uBands
+    shader.uniforms.uTime = uniforms.uTime
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -172,7 +189,29 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
         uniform float uScarSeed[${PLANET_SCAR_MAX}];
         uniform float uScarProfile[${PROFILE_FLOATS}];
         uniform int uScarCount;
+        uniform float uKind;
+        uniform float uSeaRadius;
+        uniform float uBands;
+        uniform float uTime;
         uniform mat3 normalMatrix;
+
+        // Surface classes (see surfaceMaterial.ts SURFACE_KINDS order).
+        bool isKind(float k) { return abs(uKind - k) < 0.5; }
+        #define K_METAL 0.0
+        #define K_ROCK 1.0
+        #define K_CRYSTAL 2.0
+        #define K_OCEAN 3.0
+        #define K_ICE 4.0
+        #define K_GAS 5.0
+
+        vec3 lastColor() {
+          vec3 c = uColors[0];
+          for (int i = 0; i < ${STONE_COLOR_MAX}; i++) {
+            if (i >= uColorCount) break;
+            c = uColors[i];
+          }
+          return c;
+        }
 
         float sampleScarProfile(int si, float theta) {
           float t = fract(theta / 6.28318530718 + 0.5) * float(${IMPRINT_PROFILE_SAMPLES});
@@ -283,7 +322,9 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
           return mix(uColors[best], uColors[second], edge * 0.45);
         }
 
-        vec3 stoneAlbedo(vec3 pos, out float roughnessOut) {
+        vec3 stoneAlbedo(vec3 pos, out float roughnessOut, out float metalOut, out float grainOut) {
+          metalOut = 1.0;
+          grainOut = 1.0;
           vec3 p = pos * uNoiseScale + seedOff();
           float n1 = fbm3(p * 2.2);
           float n2 = fbm3(p * 5.5 + vec3(17.3, 4.1, 9.8));
@@ -312,6 +353,70 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
           c *= pore;
 
           roughnessOut = clamp(0.72 + n1 * 0.14 - dustMask * 0.1, 0.2, 1.0);
+          // BSDF roughness slider: rock (0.8) reproduces the original stone exactly;
+          // glossy classes keep proportionally less of the stone's roughness variation.
+          roughnessOut = clamp(roughness + (roughnessOut - 0.8) * (roughness / 0.8), 0.02, 1.0);
+
+          vec3 npos0 = normalize(pos);
+          if (isKind(K_GAS)) {
+            // Banded envelope: latitude bands warped by turbulence, slow zonal drift, one storm.
+            float lat = npos0.y;
+            float lon = atan(npos0.z, npos0.x);
+            float turb = fbm3(pos * 2.3 + seedOff() + vec3(uTime * 0.015, 0.0, 0.0));
+            float wob = fbm3(vec3(lat * 9.0, uTime * 0.01, 3.7) + seedOff());
+            float t = 0.5 + 0.5 * sin((lat + (turb - 0.5) * 0.16) * max(uBands, 1.0) * 3.14159 + wob * 2.2);
+            c = sampleHeightLut(t);
+            float streak = fbm3(vec3(lon * 2.0 + uTime * 0.04 * (1.0 + lat * 3.0), lat * 55.0, 1.3) + seedOff());
+            c *= 0.9 + 0.16 * streak;
+            float sa = fract(uSeed * 0.000137) * 6.28318;
+            vec3 stormC = normalize(vec3(cos(sa), -0.32, sin(sa)));
+            vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), stormC));
+            vec3 north = cross(stormC, east);
+            vec3 d = npos0 - stormC;
+            vec2 q = vec2(dot(d, east) * 0.55, dot(d, north));
+            float r = length(q);
+            float swirl = fbm3(vec3(atan(q.y, q.x) * 1.5 + r * 30.0 - uTime * 0.3, r * 12.0, 7.1) + seedOff());
+            float storm = 1.0 - smoothstep(0.07, 0.13, r);
+            c = mix(c, mix(lastColor() * 0.85, lastColor() * 1.15, swirl), storm * 0.9);
+            roughnessOut = roughness;
+            metalOut = 0.0;
+            grainOut = 0.0;
+          } else if (isKind(K_METAL)) {
+            // Oxidised patina patches: rougher, non-metallic, tinted by the last swatch.
+            float pat = smoothstep(0.52, 0.72, fbm3(pos * uNoiseScale * 1.4 + seedOff() + vec3(3.1, 7.7, 1.9)));
+            c = mix(c, lastColor(), pat * 0.85);
+            metalOut = mix(1.0, 0.12, pat);
+            roughnessOut = mix(roughnessOut, 0.85, pat);
+            grainOut = mix(0.35, 1.0, pat);
+          } else if (isKind(K_CRYSTAL)) {
+            // Smoky phantom zones inside the quartz; faces stay polished.
+            float ph = smoothstep(0.45, 0.7, fbm3(pos * 1.6 + seedOff()));
+            c = mix(c, lastColor(), ph * 0.8);
+            grainOut = 0.0;
+          } else if (isKind(K_ICE)) {
+            // Fracture veins (ridged noise) in the last, deepest blue swatch.
+            float ridge = 1.0 - abs(fbm3(pos * uNoiseScale * 1.2 + seedOff()) * 2.0 - 1.0);
+            float vein = smoothstep(0.9, 0.985, ridge);
+            c = mix(c, lastColor() * 0.8, vein * 0.85);
+            roughnessOut = mix(roughnessOut, roughnessOut * 0.5, vein);
+            grainOut = 0.4;
+          }
+
+          if (uSeaRadius > 0.0) {
+            // Flooded ground sits exactly on the sea radius: glossy water with depth mottling.
+            float rr = length(pos);
+            float water = 1.0 - smoothstep(uSeaRadius * 1.0008, uSeaRadius * 1.006, rr);
+            float depthN = fbm3(pos * 3.0 + seedOff() + vec3(uTime * 0.02));
+            vec3 deep = uColors[0];
+            vec3 shallow = uColorCount > 1 ? uColors[1] : uColors[0] * 1.6;
+            vec3 waterC = mix(deep, shallow, smoothstep(0.35, 0.8, depthN) * 0.55);
+            float foam = smoothstep(uSeaRadius * 1.0008, uSeaRadius * 1.004, rr) * (1.0 - smoothstep(uSeaRadius * 1.004, uSeaRadius * 1.012, rr));
+            c = mix(c, waterC, water);
+            c = mix(c, vec3(0.88, 0.92, 0.92), foam * 0.35);
+            roughnessOut = mix(roughnessOut, 0.05, water);
+            grainOut = mix(grainOut, 0.12, water);
+            metalOut = mix(metalOut, 0.0, water);
+          }
 
           // Fossil Imprints: silhouette stamps in the incoming fossil color / grain.
           vec3 npos = normalize(pos);
@@ -353,7 +458,7 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
           return fbm3(p);
         }
 
-        vec3 stoneNormal(vec3 pos, vec3 geoN) {
+        vec3 stoneNormal(vec3 pos, vec3 geoN, float grainMul) {
           float e = 0.035;
           vec3 t1 = normalize(cross(geoN, vec3(0.0, 1.0, 0.0)));
           if (length(t1) < 0.2) t1 = normalize(cross(geoN, vec3(1.0, 0.0, 0.0)));
@@ -361,8 +466,14 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
           float h = grainHeight(pos);
           float hx = grainHeight(pos + t1 * e);
           float hy = grainHeight(pos + t2 * e);
-          float micro = uGrain * 0.35;
+          float micro = uGrain * 0.35 * grainMul;
           vec3 n = normalize(geoN - t1 * ((hx - h) * micro * 2.4) - t2 * ((hy - h) * micro * 2.4));
+          if (isKind(K_CRYSTAL)) {
+            // Growth striations: fine parallel ridges across every face (like quartz prism faces).
+            vec3 axis = normalize(vec3(0.15, 1.0, 0.25));
+            float st = sin(dot(pos, axis) * 140.0 + fbm3(pos * 6.0) * 4.0);
+            n = normalize(n + t1 * st * 0.025);
+          }
           return n;
         }
         `,
@@ -371,7 +482,9 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
         '#include <map_fragment>',
         /* glsl */ `
         float stoneRoughness = roughness;
-        vec3 stoneColor = stoneAlbedo(vObjectPos, stoneRoughness);
+        float stoneMetal = 1.0;
+        float stoneGrainMul = 1.0;
+        vec3 stoneColor = stoneAlbedo(vObjectPos, stoneRoughness, stoneMetal, stoneGrainMul);
         diffuseColor.rgb *= stoneColor;
         `,
       )
@@ -382,9 +495,21 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
         `,
       )
       .replace(
+        '#include <metalnessmap_fragment>',
+        /* glsl */ `
+        float metalnessFactor = metalness * stoneMetal;
+        `,
+      )
+      .replace(
         '#include <normal_fragment_maps>',
         /* glsl */ `
-        vec3 triN = stoneNormal(vObjectPos, normalize(vObjectNormal));
+        vec3 geoN = normalize(vObjectNormal);
+        #ifdef FLAT_SHADED
+          // Crystal facets: true face normal from screen derivatives, kept pointing outward.
+          geoN = normalize(cross(dFdx(vObjectPos), dFdy(vObjectPos)));
+          if (dot(geoN, vObjectPos) < 0.0) geoN = -geoN;
+        #endif
+        vec3 triN = stoneNormal(vObjectPos, geoN, stoneGrainMul);
         #ifdef FLIP_SIDED
           triN = - triN;
         #endif
@@ -414,6 +539,13 @@ export function applyStoneNoiseParams(material: THREE.MeshStandardMaterial, para
   uniforms.uHeightBlend.value = params.heightBlend ?? 0.45
   uniforms.uRadiusMin.value = params.radiusMin ?? 0.4
   uniforms.uRadiusMax.value = params.radiusMax ?? 1.75
+  if (params.seaRadius !== undefined) uniforms.uSeaRadius.value = params.seaRadius
+  if (params.surface) {
+    uniforms.uKind.value = surfaceKindId(params.surface.kind)
+    uniforms.uBands.value = params.surface.bands
+    if (params.surface.seaLevel <= 0) uniforms.uSeaRadius.value = 0
+    applySurfacePhysical(material, params.surface)
+  }
 
   const scars = (params.scars ?? []).slice(0, PLANET_SCAR_MAX)
   uniforms.uScarCount.value = scars.length
@@ -439,4 +571,10 @@ export function applyStoneNoiseParams(material: THREE.MeshStandardMaterial, para
     const profile = normalizeImprintProfile(scar.imprintProfile)
     for (let k = 0; k < IMPRINT_PROFILE_SAMPLES; k++) profileData[base + k] = profile[k]!
   }
+}
+
+/** Advance animated surfaces (gas-giant bands, sea mottling). */
+export function setStoneTime(material: THREE.Material, seconds: number) {
+  const uniforms = (material.userData as { stoneUniforms?: StoneUniforms }).stoneUniforms
+  if (uniforms) uniforms.uTime.value = seconds
 }

@@ -116,6 +116,8 @@ export type FossilBuildResult = {
   /** Actual displaced radius range — used as the Height Tint LUT domain. */
   radiusMin: number
   radiusMax: number
+  /** Flat sea radius (0 = no ocean). */
+  seaRadius: number
 }
 
 /** The four radial displacement terms at one unit-sphere direction (before the radius clamp). */
@@ -141,12 +143,16 @@ export function createDisplacementSampler(params: FossilParams) {
   const grainAmp = params.normalStrength * 0.04
   const landformSites = buildLandformSites(seed, params.landformLayers)
 
+  // Formation rule: the surface class scales all solid relief (gas giants have none).
+  const relief = params.surface?.relief ?? 1
   const sample = (dx: number, dy: number, dz: number, out: DisplacementSample): DisplacementSample => {
     out.fbm =
-      fbm(dx * params.noiseScale, dy * params.noiseScale, dz * params.noiseScale) * params.noiseStrength
-    out.digit = sampleDigitBump(dx, dy, dz, regions)
-    out.grain = grainFbm(dx * grainScale, dy * grainScale, dz * grainScale) * grainAmp
-    out.landform = sampleLandforms(dx, dy, dz, landformSites)
+      fbm(dx * params.noiseScale, dy * params.noiseScale, dz * params.noiseScale) *
+      params.noiseStrength *
+      relief
+    out.digit = sampleDigitBump(dx, dy, dz, regions) * relief
+    out.grain = grainFbm(dx * grainScale, dy * grainScale, dz * grainScale) * grainAmp * relief
+    out.landform = sampleLandforms(dx, dy, dz, landformSites) * relief
     return out
   }
 
@@ -167,7 +173,12 @@ export function buildFossilGeometry(
   const { seed, regions, sample } = createDisplacementSampler(params)
   const s: DisplacementSample = { digit: 0, fbm: 0, landform: 0, grain: 0 }
 
-  const base = createIcosphereGeometry(opts.frequency ?? normalizeMeshResolution(params.detail))
+  const surface = params.surface
+  // Crystal faces: a coarse mesh is the facet layout itself, so it wins over any resolution.
+  const facets = surface?.facets ?? 0
+  const base = createIcosphereGeometry(
+    facets > 0 ? facets : (opts.frequency ?? normalizeMeshResolution(params.detail)),
+  )
   const positions = base.attributes.position
   if (!positions) {
     throw new Error('Icosphere missing position attribute')
@@ -176,6 +187,7 @@ export function buildFossilGeometry(
   const count = positions.count
   const out = new Float32Array(count * 3)
   const uvs = new Float32Array(count * 2)
+  const radii = new Float32Array(count)
   let rMin = Number.POSITIVE_INFINITY
   let rMax = Number.NEGATIVE_INFINITY
 
@@ -193,16 +205,32 @@ export function buildFossilGeometry(
     r = Math.min(params.radiusMax, Math.max(DISPLACEMENT_RADIUS_FLOOR, r))
     if (r < rMin) rMin = r
     if (r > rMax) rMax = r
-
-    out[i * 3] = dx * r
-    out[i * 3 + 1] = dy * r
-    out[i * 3 + 2] = dz * r
+    radii[i] = r
+    out[i * 3] = dx
+    out[i * 3 + 1] = dy
+    out[i * 3 + 2] = dz
 
     // Spherical UV from undeformed direction (matches createStoneTextures sampling)
     const u = (Math.atan2(dz, dx) / (Math.PI * 2) + 1) % 1
     const v = Math.acos(Math.min(1, Math.max(-1, dy))) / Math.PI
     uvs[i * 2] = u
     uvs[i * 2 + 1] = v
+  }
+
+  // Formation rule: liquid settles on one equipotential — everything below sea level floods flat.
+  let seaRadius = 0
+  const seaLevel = surface?.seaLevel ?? 0
+  if (seaLevel > 0 && Number.isFinite(rMin) && rMax > rMin) {
+    seaRadius = rMin + seaLevel * (rMax - rMin)
+    rMin = seaRadius
+  }
+  // Formation rule: fast spin flattens fluid bodies at the poles (oblate spheroid).
+  const flatten = 1 - (surface?.oblateness ?? 0)
+  for (let i = 0; i < count; i++) {
+    const r = Math.max(radii[i]!, seaRadius)
+    out[i * 3]! *= r
+    out[i * 3 + 1]! *= r * flatten
+    out[i * 3 + 2]! *= r
   }
 
   base.setAttribute('position', new THREE.BufferAttribute(out, 3))
@@ -221,7 +249,7 @@ export function buildFossilGeometry(
     rMax = mid + 0.01
   }
 
-  return { geometry: base, seed, regions, radiusMin: rMin, radiusMax: rMax }
+  return { geometry: base, seed, regions, radiusMin: rMin, radiusMax: rMax, seaRadius }
 }
 
 /** Compare two builds for determinism tests (same params → identical positions). */

@@ -1,3 +1,4 @@
+import { normalizeSurface } from './surfaceMaterial'
 import {
   DEFAULT_FOSSIL_PARAMS,
   normalizeAtmosphere,
@@ -36,6 +37,7 @@ export type FossilHistoryEntry = {
     | 'detail'
     | 'fbmOctaves'
     | 'landformLayers'
+    | 'surface'
   >
   lighting: LightingParams
   atmosphere: AtmosphereParams
@@ -109,6 +111,8 @@ function normalizeEntry(raw: Record<string, unknown>): FossilHistoryEntry | null
       detail: normalizeMeshResolution(paramsRaw.detail),
       fbmOctaves: normalizeOctaves(paramsRaw.fbmOctaves),
       landformLayers: normalizeLandformLayers(paramsRaw.landformLayers, paramsRaw),
+      // Saves from before surface materials load as plain rock.
+      surface: normalizeSurface(paramsRaw.surface),
     },
     lighting,
     atmosphere,

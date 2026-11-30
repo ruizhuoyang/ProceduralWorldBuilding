@@ -172,7 +172,7 @@ export function startAccretionAnim(
 
   const previewMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 1,
+    roughness: 0.8,
     metalness: 0,
     transparent: true,
     opacity: 0,
@@ -189,6 +189,8 @@ export function startAccretionAnim(
     radiusMin: built.radiusMin,
     radiusMax: built.radiusMax,
     scars: built.scars,
+    surface: built.params.surface,
+    seaRadius: built.seaRadius,
   })
   const preview = new THREE.Mesh(built.geometry, previewMat)
   const finalScale = planetDisplayScale(mergedPreview.orbit.size)

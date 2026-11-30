@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { buildFossilGeometry } from './buildFossilGeometry'
+import { normalizeSurface } from './surfaceMaterial'
 import {
   defaultCircularProfile,
   imprintEdgeAngle,
@@ -241,6 +242,8 @@ export type FormedPlanetBuild = {
   params: FossilParams
   scars: PlanetScar[]
   meanRadius: number
+  /** Flat sea radius after formation reshaping (0 = dry). */
+  seaRadius: number
 }
 
 export type AimAngles = {
@@ -273,6 +276,7 @@ export function entryToFormationParams(entry: FossilHistoryEntry): FossilParams 
     detail: normalizeMeshResolution(entry.params.detail),
     fbmOctaves: normalizeOctaves(entry.params.fbmOctaves),
     landformLayers: entry.params.landformLayers,
+    surface: normalizeSurface(entry.params.surface),
     baseRadius: 1,
   }
 }
@@ -536,6 +540,8 @@ export function buildFormedPlanetGeometry(
     params: baseParams,
     scars: planet.scars,
     meanRadius: (rMin + rMax) * 0.5,
+    // Every flooded vertex shares one radius, so the roundness lerp keeps the sea flat.
+    seaRadius: built.seaRadius > 0 ? THREE.MathUtils.lerp(built.seaRadius, targetMean, roundness) : 0,
   }
 }
 
@@ -596,6 +602,7 @@ export function formedPlanetAsHistoryEntry(planet: FormedPlanetState): FossilHis
       detail: planet.params.detail,
       fbmOctaves: planet.params.fbmOctaves,
       landformLayers: planet.params.landformLayers,
+      surface: normalizeSurface(planet.params.surface),
     },
     lighting: planet.lighting ?? { ...DEFAULT_LIGHTING },
     atmosphere: planet.atmosphere ?? { ...DEFAULT_ATMOSPHERE },
