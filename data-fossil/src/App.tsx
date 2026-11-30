@@ -377,7 +377,8 @@ export default function App() {
       const survivor = prev.find((body) => body.id === collision.survivorId)
       const absorbed = prev.find((body) => body.id === collision.absorbedId)
       if (!survivor || !absorbed) return prev
-      const merged = mergeSystemBodies(survivor, absorbed, collision)
+      const others = prev.filter((body) => body.id !== survivor.id && body.id !== absorbed.id)
+      const merged = mergeSystemBodies(survivor, absorbed, collision, others)
       setSelectedBodyId(merged.id)
       return prev.filter((body) => body.id !== survivor.id && body.id !== absorbed.id).concat(merged)
     })
@@ -407,7 +408,9 @@ export default function App() {
   const handleRenameBody = (id: string, label: string) => {
     const name = label.trim().slice(0, 32)
     if (!name) return
-    setSystemBodies((prev) => prev.map((body) => (body.id === id ? { ...body, label: name } : body)))
+    setSystemBodies((prev) =>
+      prev.map((body) => (body.id === id ? { ...body, label: name, labelCustom: true } : body)),
+    )
   }
 
   const handleCancelCollideSelect = useCallback(() => {
@@ -687,15 +690,7 @@ export default function App() {
               type="button"
               className={`app__orbit-btn ${interiorView ? 'app__orbit-btn--on' : ''}`}
               aria-pressed={interiorView}
-              title={
-                interiorView
-                  ? systemBodies.length > 0
-                    ? 'Back to stellar system'
-                    : 'Exit interior panorama'
-                  : canViewSystemSurface
-                    ? `Interior of ${selectedBody?.label ?? 'selected planet'}`
-                    : 'Interior panorama — look around inside the stone'
-              }
+              title="Interior"
               onClick={() => {
                 if (interiorView) {
                   setInteriorView(false)
@@ -733,15 +728,7 @@ export default function App() {
               type="button"
               className={`app__orbit-btn ${surfaceView ? 'app__orbit-btn--on' : ''}`}
               aria-pressed={surfaceView}
-              title={
-                surfaceView
-                  ? orbitSystem || systemBodies.length > 0
-                    ? 'Back to stellar system'
-                    : 'Exit surface panorama'
-                  : canViewSystemSurface
-                    ? 'Surface panorama of the selected system planet'
-                    : 'Surface panorama — WASD move, Shift to run, drag to look'
-              }
+              title="Surface"
               onClick={() => {
                 if (surfaceView) {
                   setSurfaceView(false)
@@ -778,13 +765,7 @@ export default function App() {
               type="button"
               className={`app__orbit-btn ${orbitSystem ? 'app__orbit-btn--on' : ''}`}
               aria-pressed={orbitSystem}
-              title={
-                !canOpenOrbit
-                  ? 'Save fossils in Edit first'
-                  : orbitSystem
-                    ? 'Exit stellar system'
-                    : 'Stellar system — add fossils from the tray; orbits can collide and merge'
-              }
+              title="Stellar system"
               disabled={!canOpenOrbit && !orbitSystem}
               onClick={() => {
                 if (orbitSystem) {

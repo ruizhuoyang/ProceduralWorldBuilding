@@ -29,7 +29,10 @@ export type SystemBody = {
   phase: number
   nodeAngle: number
   spinSpeed: number
+  /** Fossil digits until the first collision; then "Planet N" (unless the user renamed it). */
   label: string
+  /** The user renamed this body — collisions keep their name. */
+  labelCustom?: boolean
 }
 
 export type BodyCollision = {
@@ -165,7 +168,8 @@ export function createSystemBodyFromEntry(
     phase: insert.phase,
     nodeAngle: insert.nodeAngle,
     spinSpeed: insert.spinSpeed,
-    label: nextPlanetName(existing),
+    // Before any collision a body is still just its fossil: show the digits.
+    label: entry.digits?.trim().slice(0, 24) || nextPlanetName(existing),
   }
 }
 
@@ -181,6 +185,8 @@ export function mergeSystemBodies(
   survivor: SystemBody,
   absorbed: SystemBody,
   collision: Omit<BodyCollision, 'survivorId' | 'absorbedId'>,
+  /** Every other body in the system (for a unique "Planet N" name). */
+  others: SystemBody[] = [],
 ): SystemBody {
   const impactCount =
     survivor.planet.scars.filter(isImpactScar).length +
@@ -252,8 +258,10 @@ export function mergeSystemBodies(
     phase: collision.phase,
     nodeAngle: collision.nodeAngle,
     spinSpeed: (survivor.spinSpeed + absorbed.spinSpeed) * 0.5,
-    // Keep the survivor's display name; never splice fossil digits / merge counts into the label.
-    label: survivor.label,
+    // A collision forms a planet: it takes the next "Planet N" name, unless it already is one
+    // (a later merge) or the user renamed it.
+    label: survivor.labelCustom || /^Planet \d+$/.test(survivor.label) ? survivor.label : nextPlanetName(others),
+    labelCustom: survivor.labelCustom,
   }
 }
 

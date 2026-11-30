@@ -257,3 +257,30 @@
   font-size: 10px;
   color: rgba(230, 238, 240, 0.55);
 }
+
+/* Interior anatomy cutaway: one tag per layer, pinned on the cut face. */
+.anatomy-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f4ede2;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  user-select: none;
+}
+
+.anatomy-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f4ede2;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45);
+  flex: none;
+}
