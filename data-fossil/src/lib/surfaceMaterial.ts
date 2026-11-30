@@ -197,11 +197,11 @@ export const SURFACE_PRESETS: SurfacePreset[] = [
     density: '1–2',
     composition: 'Water / CO₂ / NH₃ ice shell over rock',
     formation:
-      'Beyond the frost line water freezes onto dust. Tidal flexing cracks the frozen shell into plates with pressure ridges; frost and blown snow bury it in a matte white crust, sculpted by wind into ridges and terraced scarps.',
+      'Beyond the frost line water freezes onto dust. Frost and blown snow bury the body in a matte white crust; tidal flexing splits it along meandering fractures, and wind cuts it into escarpments and snowy ridges.',
     rules: [
-      'Shell cracks into plates: crevasses + pressure ridges',
-      'Snow-capped ridges and terraced scarps; warm ice relaxes broad relief (× 0.85)',
-      'Matte wind-packed snow; blue-grey only where cracks and scarps expose old ice',
+      'Warm ice relaxes the body toward a sphere (relief × 0.55)',
+      'Escarpments + snowy ridges; meandering fractures, no plate grid',
+      'Matte wind-packed snow; blue glacier ice only on scarp faces and cracks',
     ],
     // Shadowed snow is blue-grey, sunlit snow near white — never glassy.
     colors: ['#9fb3c4', '#d9e2ea', '#f4f6f8'],
@@ -216,7 +216,7 @@ export const SURFACE_PRESETS: SurfacePreset[] = [
       sheen: 0.35,
       envIntensity: 0.12,
       sparkle: 0.06,
-      relief: 0.85,
+      relief: 0.55,
     }),
   },
   {

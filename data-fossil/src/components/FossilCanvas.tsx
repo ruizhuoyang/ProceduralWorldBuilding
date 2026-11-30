@@ -34,7 +34,12 @@ import {
   stepAtmosphere,
   type AtmosphereSystem,
 } from '../lib/atmosphere'
-import { applyStoneNoiseParams, enableStoneNoiseMaterial, setStoneTime } from '../lib/stoneNoiseMaterial'
+import {
+  applyStoneNoiseParams,
+  enableStoneNoiseMaterial,
+  setStoneTime,
+  setStoneWalkSolid,
+} from '../lib/stoneNoiseMaterial'
 import { prewarmSurfacePrograms } from '../lib/materialBalls'
 import { createGasHalo, disposeGasHalo, stepGasHalo, type GasHalo } from '../lib/gasHalo'
 import { createGasScape, disposeGasScape, stepGasScape, type GasScape } from '../lib/gasScape'
@@ -1994,6 +1999,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       }
 
       if (!bag.surfaceView && bag.gasScape) syncGasScape(bag, dt, false)
+      setStoneWalkSolid(bag.material, bag.surfaceView)
       syncEscapeTails(bag, dt, paramsRef.current, systemBodiesRef.current, container.clientHeight)
 
       if (bag.fx) {

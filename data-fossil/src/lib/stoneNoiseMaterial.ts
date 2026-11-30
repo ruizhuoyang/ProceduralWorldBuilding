@@ -62,6 +62,8 @@ type StoneUniforms = {
   uIor: { value: number }
   uBands: { value: number }
   uTime: { value: number }
+  /** 1 = liquid surface sloshes; 0 = held still (surface walk, so the ground matches the raycast). */
+  uSlosh: { value: number }
 }
 
 function hexToVec3(hex: string): THREE.Vector3 {
@@ -125,6 +127,7 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
     uIor: { value: 1.5 },
     uBands: { value: 0 },
     uTime: { value: 0 },
+    uSlosh: { value: 1 },
   }
   material.userData.stoneUniforms = uniforms
 
@@ -156,6 +159,7 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
     shader.uniforms.uIor = uniforms.uIor
     shader.uniforms.uBands = uniforms.uBands
     shader.uniforms.uTime = uniforms.uTime
+    shader.uniforms.uSlosh = uniforms.uSlosh
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -165,6 +169,7 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
         varying vec3 vObjectPos;
         varying vec3 vObjectNormal;
         uniform float uTime;
+        uniform float uSlosh;
         // Shader permutations: each surface class compiles only its own branch.
         #ifndef STONE_KIND
           #define STONE_KIND 1
@@ -186,7 +191,7 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
           float w = sin(transformed.x * 3.1 + uTime * 0.8)
             * sin(transformed.y * 2.6 - uTime * 0.6)
             * sin(transformed.z * 2.9 + uTime * 0.7);
-          transformed += normalize(objectNormal) * w * 0.035;
+          transformed += normalize(objectNormal) * w * 0.035 * uSlosh;
         #endif
         vObjectPos = transformed;
         `,
@@ -487,17 +492,28 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
             grainOut = 0.0;
             metalOut = 0.0;
           #elif STONE_KIND == KIND_ICE
-            // Ice shell: plate boundaries from the same seeded Voronoi as the CPU relief.
-            float d1 = -2.0;
-            float d2 = -2.0;
-            for (int i = 0; i < ${ICE_PLATE_COUNT}; i++) {
-              float dd = dot(npos0, uPlates[i]);
-              if (dd > d1) { d2 = d1; d1 = dd; } else if (dd > d2) { d2 = dd; }
-            }
-            float gap = acos(clamp(d2, -1.0, 1.0)) - acos(clamp(d1, -1.0, 1.0));
-            gap += (fbm3(pos * 9.0 + seedOff()) - 0.5) * 0.012;
-            float crackCore = 1.0 - smoothstep(0.003, 0.011, gap);
-            float crackBand = 1.0 - smoothstep(0.012, 0.05, gap);
+            // Snowball crust. Fractures are iso-lines of a domain-warped noise field, so they
+            // meander and branch like real ice cracks instead of tiling the globe into plates.
+            vec3 fp = pos * 1.5 + seedOff();
+            vec3 fw = vec3(
+              fbm3(fp * 1.3 + vec3(3.1, 0.0, 0.0)),
+              fbm3(fp * 1.3 + vec3(0.0, 7.7, 0.0)),
+              fbm3(fp * 1.3 + vec3(0.0, 0.0, 1.9))
+            ) - 0.5;
+            // Low-octave field → a few long, gently wandering main fractures.
+            float fieldA = noise3(fp * 0.8 + fw * 1.1) * 0.75 + noise3(fp * 1.7 + fw * 1.4 + vec3(5.0)) * 0.25;
+            float lineA = abs(fieldA - 0.5);
+            // Finer branching cracks only in some regions (shattered zones), not everywhere.
+            float shatter = smoothstep(0.56, 0.7, fbm3(pos * 1.2 + seedOff() + vec3(2.0, 9.0, 4.0)));
+            float lineB = abs(noise3(fp * 3.0 + fw * 2.0 + vec3(9.1, 2.2, 5.6)) - 0.5);
+            float crackCore = max(
+              1.0 - smoothstep(0.002, 0.008, lineA),
+              (1.0 - smoothstep(0.0015, 0.006, lineB)) * shatter * 0.7
+            );
+            float crackBand = max(
+              1.0 - smoothstep(0.008, 0.04, lineA),
+              (1.0 - smoothstep(0.006, 0.025, lineB)) * shatter * 0.45
+            );
             // Wind-packed snow: long sastrugi streaks and drift mottling over the whole crust.
             vec3 ws = pos * vec3(3.0, 14.0, 3.0) + seedOff();
             float drift = fbm3(ws + vec3(fbm3(pos * 4.0 + seedOff()) * 2.0));
@@ -505,17 +521,18 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
             vec3 snow = mix(vec3(0.86, 0.9, 0.94), vec3(0.98, 0.985, 0.99), smoothstep(0.3, 0.75, drift));
             c = mix(c, snow, 0.7);
             c *= 0.95 + 0.06 * mottle;
+            // Grey, wind-scoured patches (older firn showing through thin snow).
+            float scour = smoothstep(0.56, 0.8, fbm3(pos * 1.7 + seedOff() + vec3(5.0, 2.0, 8.0)));
+            c = mix(c, c * vec3(0.8, 0.84, 0.88), scour * 0.55);
             // Snow-mountain relief: steep faces (normal tipped away from "up") hold cool blue-grey
             // shade, flat benches and crests stay bright — sculpted even under soft studio light.
             float steep = 1.0 - dot(normalize(vObjectNormal), npos0);
             float face = smoothstep(0.03, 0.3, steep);
             c = mix(c, c * vec3(0.66, 0.74, 0.84), face * 0.75);
-            // Low ground and scarp faces: older, denser firn shows a cool blue-grey (still matte).
-            float lowIce = 1.0 - smoothstep(0.2, 0.42, elev + (n1 - 0.5) * 0.18);
-            vec3 firn = vec3(0.66, 0.76, 0.84);
-            vec3 crevasse = vec3(0.16, 0.34, 0.5);
-            c = mix(c, firn, max(lowIce * 0.45, crackBand * 0.4));
-            c = mix(c, crevasse, crackCore * 0.85);
+            // Blue glacier ice exposed on some scarp faces and along the larger cracks.
+            float blue = smoothstep(0.52, 0.74, fbm3(pos * 2.6 + seedOff() + vec3(11.0, 3.0, 6.0)));
+            c = mix(c, vec3(0.46, 0.66, 0.8), blue * max(face, crackBand) * 0.6);
+            c = mix(c, vec3(0.16, 0.3, 0.42), crackCore * 0.8);
             // Only the crack floors are bare, slightly smoother ice; snow stays chalky.
             roughnessOut = mix(max(roughnessOut, 0.86), 0.45, crackCore * 0.8);
             grainOut = mix(1.0, 0.45, crackCore);
@@ -744,6 +761,56 @@ export function applyStoneNoiseParams(material: THREE.MeshStandardMaterial, para
     uniforms.uScarSeed.value[i] = scar.imprintSeed ?? i * 17 + 1
     const profile = normalizeImprintProfile(scar.imprintProfile)
     for (let k = 0; k < IMPRINT_PROFILE_SAMPLES; k++) profileData[base + k] = profile[k]!
+  }
+}
+
+/**
+ * Surface walk: treat the body as solid ground. The liquid stops sloshing (the walker's foot
+ * comes from the static mesh, so a moving surface would swallow the camera), transmission is
+ * switched off (there is nothing inside a planet to see through to), and both faces render so
+ * the lens never peeks through the crust as floating shards. Restored when the walk ends.
+ */
+export function setStoneWalkSolid(material: THREE.MeshStandardMaterial, on: boolean) {
+  const uniforms = getUniforms(material)
+  if (!uniforms) return
+  type Saved = { transmission: number; refract: number; env: number; walkEnv: number }
+  let saved = material.userData.walkSaved as Saved | undefined
+  if (on) {
+    const phys = material instanceof THREE.MeshPhysicalMaterial ? material : null
+    if (!saved) {
+      saved = { transmission: phys?.transmission ?? 0, refract: uniforms.uRefract.value, env: material.envMapIntensity, walkEnv: -1 }
+      material.userData.walkSaved = saved
+    }
+    // A rebuild during the walk re-applies the preset: pick those values up as the new base.
+    if (phys && phys.transmission > 0) saved.transmission = phys.transmission
+    if (uniforms.uRefract.value > 0) saved.refract = uniforms.uRefract.value
+    if (material.envMapIntensity !== saved.walkEnv) saved.env = material.envMapIntensity
+    uniforms.uSlosh.value = 0
+    uniforms.uRefract.value = 0
+    if (phys) phys.transmission = 0
+    // Down on the surface, grazing angles would mirror the bright studio box everywhere.
+    saved.walkEnv = Math.min(saved.env, 0.3)
+    material.envMapIntensity = saved.walkEnv
+    if (material.side !== THREE.DoubleSide) {
+      material.side = THREE.DoubleSide
+      material.needsUpdate = true
+    }
+    material.userData.walkSolid = true
+    return
+  }
+  // Only undo what the walk changed (interior view sets its own BackSide on this material).
+  if (!material.userData.walkSolid) return
+  uniforms.uSlosh.value = 1
+  if (saved) {
+    if (material instanceof THREE.MeshPhysicalMaterial) material.transmission = saved.transmission
+    uniforms.uRefract.value = saved.refract
+    material.envMapIntensity = saved.env
+  }
+  delete material.userData.walkSaved
+  delete material.userData.walkSolid
+  if (material.side === THREE.DoubleSide) {
+    material.side = THREE.FrontSide
+    material.needsUpdate = true
   }
 }
 
