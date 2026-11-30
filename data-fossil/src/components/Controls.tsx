@@ -72,7 +72,10 @@ export type ControlsProps = {
   normalStrength: number
   onNormalStrengthChange: (v: number) => void
   surface: SurfaceMaterial
+  /** false = plain stone, no material ball picked. */
+  surfaceActive: boolean
   onSurfacePreset: (kind: SurfaceKind) => void
+  onSurfaceReset: (kind: SurfaceKind) => void
   onSurfaceChange: (patch: Partial<SurfaceMaterial>) => void
   lighting: LightingParams
   onLightingChange: (patch: Partial<LightingParams>) => void
@@ -134,7 +137,9 @@ export default function Controls({
   normalStrength,
   onNormalStrengthChange,
   surface,
+  surfaceActive,
   onSurfacePreset,
+  onSurfaceReset,
   onSurfaceChange,
   lighting,
   onLightingChange,
@@ -251,7 +256,13 @@ export default function Controls({
         />
       </section>
 
-      <SurfacePalette surface={surface} onPreset={onSurfacePreset} onChange={onSurfaceChange} />
+      <SurfacePalette
+        surface={surface}
+        active={surfaceActive}
+        onPreset={onSurfacePreset}
+        onReset={onSurfaceReset}
+        onChange={onSurfaceChange}
+      />
 
       <section className="controls__block">
         <span className="controls__label">Shape</span>

@@ -244,7 +244,6 @@ function addPlanetBody(
     radiusMax: built.radiusMax,
     scars: built.scars,
     surface: built.params.surface,
-    seaRadius: built.seaRadius,
   })
 
   const mesh = new THREE.Mesh(built.geometry, material)

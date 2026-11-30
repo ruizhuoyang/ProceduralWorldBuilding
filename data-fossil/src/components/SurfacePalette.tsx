@@ -27,13 +27,14 @@ const BSDF: Record<string, ChannelSpec> = {
   sheen: { key: 'sheen', label: 'Sheen', tip: 'Soft rim scatter from haze or frost.', step: 0.01 },
   iridescence: { key: 'iridescence', label: 'Iridescence', tip: 'Thin-film colour on crystal faces.', step: 0.01 },
   envIntensity: { key: 'envIntensity', label: 'Reflections', tip: 'Studio environment reflection strength.', step: 0.01 },
+  sparkle: { key: 'sparkle', label: 'Sparkle', tip: 'Glints: granular dust at the rim, star points on facets.', step: 0.01 },
 }
 
 const FORMATION: Record<string, ChannelSpec> = {
   relief: { key: 'relief', label: 'Crust relief', tip: 'Scales every displacement term (digits, fBm, landforms, grain).', step: 0.01 },
-  seaLevel: { key: 'seaLevel', label: 'Sea level', tip: 'Fraction of the height range flooded to one flat sea.', step: 0.01 },
-  facets: { key: 'facets', label: 'Facet scale', tip: 'Icosphere frequency used as crystal faces — lower = bigger faces.', step: 1, digits: 0 },
+  facets: { key: 'facets', label: 'Facet density', tip: 'Icosphere frequency used as crystal faces — higher = more, smaller facets.', step: 1, digits: 0 },
   bands: { key: 'bands', label: 'Cloud bands', tip: 'Number of latitude bands from zonal winds.', step: 1, digits: 0 },
+  escape: { key: 'escape', label: 'Circling gas', tip: 'Haze lifted off the cloud tops that stays bound and orbits the planet, winding into spiral filaments.', step: 0.01 },
   oblateness: { key: 'oblateness', label: 'Oblateness', tip: 'Polar flattening from fast spin (Jupiter 0.065).', step: 0.005, digits: 3 },
 }
 
@@ -42,12 +43,15 @@ const CHANNELS: Record<SurfaceKind, { bsdf: string[]; formation: string[] }> = {
   metal: { bsdf: ['metalness', 'roughness', 'clearcoat', 'envIntensity'], formation: ['relief'] },
   rock: { bsdf: ['roughness', 'metalness', 'sheen', 'envIntensity'], formation: ['relief'] },
   crystal: {
-    bsdf: ['transmission', 'ior', 'thickness', 'roughness', 'iridescence', 'clearcoat', 'envIntensity'],
+    bsdf: ['transmission', 'ior', 'thickness', 'roughness', 'iridescence', 'sparkle', 'clearcoat', 'envIntensity'],
     formation: ['facets', 'relief'],
   },
-  ocean: { bsdf: ['roughness', 'clearcoat', 'envIntensity'], formation: ['seaLevel', 'relief'] },
-  ice: { bsdf: ['transmission', 'ior', 'roughness', 'sheen', 'clearcoat', 'envIntensity'], formation: ['relief'] },
-  gas: { bsdf: ['roughness', 'sheen', 'envIntensity'], formation: ['bands', 'oblateness', 'relief'] },
+  liquid: {
+    bsdf: ['transmission', 'ior', 'thickness', 'roughness', 'iridescence', 'sparkle', 'clearcoat', 'envIntensity'],
+    formation: ['relief'],
+  },
+  ice: { bsdf: ['transmission', 'ior', 'roughness', 'sheen', 'sparkle', 'clearcoat', 'envIntensity'], formation: ['relief'] },
+  gas: { bsdf: ['roughness', 'sheen', 'envIntensity'], formation: ['escape', 'bands', 'oblateness', 'relief'] },
 }
 
 const ZONE_W = 268
@@ -162,11 +166,18 @@ function Slider({
 
 export default function SurfacePalette({
   surface,
+  active,
   onPreset,
+  onReset,
   onChange,
 }: {
   surface: SurfaceMaterial
+  /** false = plain stone: no ball picked, no material card. */
+  active: boolean
+  /** Ball click (clicking the picked ball again clears the material). */
   onPreset: (kind: SurfaceKind) => void
+  /** Re-apply a preset's defaults without toggling it off. */
+  onReset: (kind: SurfaceKind) => void
   onChange: (patch: Partial<SurfaceMaterial>) => void
 }) {
   const [balls, setBalls] = useState<Partial<Record<SurfaceKind, string>>>({})
@@ -188,67 +199,76 @@ export default function SurfacePalette({
       <span className="controls__label">Planet material</span>
 
       <div className="surface-balls" role="radiogroup" aria-label="Surface class">
-        {SURFACE_PRESETS.map((p) => (
-          <button
-            key={p.kind}
-            type="button"
-            role="radio"
-            aria-checked={surface.kind === p.kind}
-            className={`surface-ball${surface.kind === p.kind ? ' is-on' : ''}`}
-            title={`${p.label} — ${p.composition}`}
-            onClick={() => onPreset(p.kind)}
-          >
-            {balls[p.kind] ? (
-              <img src={balls[p.kind]} alt="" draggable={false} />
-            ) : (
-              <span className={`surface-ball__fallback surface-ball__fallback--${p.kind}`} aria-hidden />
-            )}
-            <span className="surface-ball__name">{p.label}</span>
-            <span className="surface-ball__sub">{p.short}</span>
+        {SURFACE_PRESETS.map((p) => {
+          const on = active && surface.kind === p.kind
+          return (
+            <button
+              key={p.kind}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              className={`surface-ball${on ? ' is-on' : ''}`}
+              title={on ? `${p.label} — click again to remove the material` : `${p.label} — ${p.composition}`}
+              onClick={() => onPreset(p.kind)}
+            >
+              {balls[p.kind] ? (
+                <img src={balls[p.kind]} alt="" draggable={false} />
+              ) : (
+                <span className={`surface-ball__fallback surface-ball__fallback--${p.kind}`} aria-hidden />
+              )}
+              <span className="surface-ball__name">{p.label}</span>
+              <span className="surface-ball__sub">{p.short}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {!active ? (
+        <p className="surface-palette__hint">Plain stone. Pick a material; click it again to remove it.</p>
+      ) : (
+        <>
+          <FormationZones kind={surface.kind} />
+
+          <div className="surface-card">
+            <div className="surface-card__facts">
+              <span>
+                <b>{preset.au[0]}–{preset.au[1]}</b> AU
+              </span>
+              <span>
+                <b>{preset.tempK}</b>
+              </span>
+              <span>
+                ρ <b>{preset.density}</b> g/cm³
+              </span>
+            </div>
+            <p className="surface-card__comp">{preset.composition}</p>
+            <p className="surface-card__text">{preset.formation}</p>
+            <ul className="surface-card__rules">
+              {preset.rules.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="surface-group">
+            <span className="surface-group__title">Formation</span>
+            {channels.formation.map((k) => (
+              <Slider key={k} spec={FORMATION[k]!} value={surface[FORMATION[k]!.key]} onChange={(v) => onChange({ [k]: v })} />
+            ))}
+          </div>
+
+          <div className="surface-group">
+            <span className="surface-group__title">Surface BSDF</span>
+            {channels.bsdf.map((k) => (
+              <Slider key={k} spec={BSDF[k]!} value={surface[BSDF[k]!.key]} onChange={(v) => onChange({ [k]: v })} />
+            ))}
+          </div>
+
+          <button type="button" className="controls__btn surface-reset" onClick={() => onReset(surface.kind)}>
+            Reset {preset.label} preset
           </button>
-        ))}
-      </div>
-
-      <FormationZones kind={surface.kind} />
-
-      <div className="surface-card">
-        <div className="surface-card__facts">
-          <span>
-            <b>{preset.au[0]}–{preset.au[1]}</b> AU
-          </span>
-          <span>
-            <b>{preset.tempK}</b>
-          </span>
-          <span>
-            ρ <b>{preset.density}</b> g/cm³
-          </span>
-        </div>
-        <p className="surface-card__comp">{preset.composition}</p>
-        <p className="surface-card__text">{preset.formation}</p>
-        <ul className="surface-card__rules">
-          {preset.rules.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="surface-group">
-        <span className="surface-group__title">Formation</span>
-        {channels.formation.map((k) => (
-          <Slider key={k} spec={FORMATION[k]!} value={surface[FORMATION[k]!.key]} onChange={(v) => onChange({ [k]: v })} />
-        ))}
-      </div>
-
-      <div className="surface-group">
-        <span className="surface-group__title">Surface BSDF</span>
-        {channels.bsdf.map((k) => (
-          <Slider key={k} spec={BSDF[k]!} value={surface[BSDF[k]!.key]} onChange={(v) => onChange({ [k]: v })} />
-        ))}
-      </div>
-
-      <button type="button" className="controls__btn surface-reset" onClick={() => onPreset(surface.kind)}>
-        Reset {preset.label} preset
-      </button>
+        </>
+      )}
     </section>
   )
 }

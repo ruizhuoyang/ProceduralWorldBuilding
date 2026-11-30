@@ -430,3 +430,45 @@
   }
 
 }
+
+/* Edit view helpers: a vertical column just left of the Edit palette. */
+.edit-tools {
+  position: absolute;
+  z-index: 7;
+  top: 4.6rem;
+  right: calc(1.35rem + min(300px, 100% - 2.7rem) + 0.55rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.edit-tools__btn {
+  width: 2.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem 0 0.3rem;
+  font: inherit;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.edit-tools__btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.edit-tools__btn.is-on {
+  color: var(--accent-hot);
+  background: var(--accent-fill-hot);
+  border-color: var(--accent-line);
+}
