@@ -369,6 +369,31 @@ export function applySolarPhases(system: SolarSystem, phases: Record<string, num
   }
 }
 
+export type PairContact = {
+  dist: number
+  /** Sum of the two collision radii. */
+  reach: number
+  /** Same-orbit angular gate (anti-tunneling) fired. */
+  sameTrack: boolean
+  hit: boolean
+}
+
+/** The contact rule used by tickSolarSystem — exported so the debug layer draws the same test. */
+export function pairContact(
+  pa: PlanetBody,
+  pb: PlanetBody,
+  worldA: THREE.Vector3,
+  worldB: THREE.Vector3,
+): PairContact {
+  const dist = worldA.distanceTo(worldB)
+  const reach = pa.collisionRadius + pb.collisionRadius
+  // Same-track angular gate: catches near-miss tunneling when centers share a circle.
+  const dSemi = Math.abs(pa.semiMajor - pb.semiMajor)
+  const dPhase = Math.abs(Math.atan2(Math.sin(pa.phase - pb.phase), Math.cos(pa.phase - pb.phase)))
+  const sameTrack = dSemi < 0.2 && dPhase < 0.28
+  return { dist, reach, sameTrack, hit: dist <= reach || sameTrack }
+}
+
 /**
  * Advance orbits, then test pairwise contact in world space.
  * Orbit paths may cross visually without a hit until both bodies occupy nearby 3D positions.
@@ -410,13 +435,7 @@ export function tickSolarSystem(
     for (let j = i + 1; j < system.planets.length; j++) {
       const pb = system.planets[j]!
       pb.holder.getWorldPosition(_worldB)
-      const dist = _worldA.distanceTo(_worldB)
-      const reach = pa.collisionRadius + pb.collisionRadius
-      // Same-track angular gate: catches near-miss tunneling when centers share a circle.
-      const dSemi = Math.abs(pa.semiMajor - pb.semiMajor)
-      const dPhase = Math.abs(Math.atan2(Math.sin(pa.phase - pb.phase), Math.cos(pa.phase - pb.phase)))
-      const sameTrackHit = dSemi < 0.2 && dPhase < 0.28
-      if (dist > reach && !sameTrackHit) continue
+      if (!pairContact(pa, pb, _worldA, _worldB).hit) continue
 
       const bodyA = bodies.find((b) => b.id === pa.id)
       const bodyB = bodies.find((b) => b.id === pb.id)

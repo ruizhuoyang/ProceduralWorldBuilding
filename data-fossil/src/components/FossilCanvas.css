@@ -122,3 +122,138 @@
   background: var(--glass-strong);
   box-shadow: 0 0 0 1px rgba(236, 228, 214, 0.18);
 }
+
+/* ─── Debug layers (Class 11) ───────────────────────────────────────── */
+
+.fossil-debug-label {
+  font-family: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.35;
+  color: #9fe3ea;
+  background: rgba(6, 10, 14, 0.78);
+  border: 1px solid rgba(79, 179, 191, 0.5);
+  padding: 1px 5px;
+  border-radius: 2px;
+  white-space: pre;
+  user-select: none;
+  pointer-events: none;
+}
+
+.fossil-debug-label--pair {
+  color: #e8e8e8;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.fossil-debug-label--hot {
+  color: #ffe08a;
+  border-color: #f0c040;
+}
+
+.fossil-perf {
+  position: absolute;
+  top: 4.4rem;
+  right: 1.35rem;
+  z-index: 4;
+  min-width: 13.5rem;
+  padding: 0.45rem 0.6rem;
+  font-family: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+  font-size: 10.5px;
+  color: #cfe9ec;
+  background: rgba(6, 10, 14, 0.8);
+  border: 1px solid rgba(79, 179, 191, 0.45);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.fossil-perf--warn {
+  border-color: #ff6b6b;
+}
+
+.fossil-perf__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  line-height: 1.55;
+}
+
+.fossil-perf__row span {
+  color: rgba(207, 233, 236, 0.6);
+}
+
+.fossil-perf__row:first-child b {
+  color: #7fd6df;
+}
+
+.fossil-perf--warn .fossil-perf__row:first-child b {
+  color: #ff8a8a;
+}
+
+.fossil-timelapse {
+  position: absolute;
+  top: 5.2rem;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  width: min(34rem, calc(100% - 3rem));
+  padding: 0.6rem 0.8rem;
+  font-family: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+  font-size: 11px;
+  color: #e6eef0;
+  background: rgba(6, 10, 14, 0.82);
+  border: 1px solid rgba(79, 179, 191, 0.5);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.fossil-timelapse__title {
+  font-weight: 700;
+  color: #7fd6df;
+}
+
+.fossil-timelapse__formula {
+  margin-top: 0.2rem;
+  color: #ffd59a;
+}
+
+.fossil-timelapse__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  color: rgba(230, 238, 240, 0.4);
+}
+
+.fossil-timelapse__steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.fossil-timelapse__steps li i {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  opacity: 0.4;
+}
+
+.fossil-timelapse__steps li.done {
+  color: rgba(230, 238, 240, 0.75);
+}
+
+.fossil-timelapse__steps li.on {
+  color: #fff;
+  font-weight: 700;
+}
+
+.fossil-timelapse__steps li.done i,
+.fossil-timelapse__steps li.on i {
+  opacity: 1;
+}
+
+.fossil-timelapse__weights {
+  margin-top: 0.4rem;
+  font-size: 10px;
+  color: rgba(230, 238, 240, 0.55);
+}

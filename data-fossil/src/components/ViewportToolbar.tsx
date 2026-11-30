@@ -10,6 +10,8 @@ export type ViewportToolbarProps = {
   particlesPlaying: boolean
   onParticlesPlayingChange: (v: boolean) => void
   onResetView: () => void
+  debugOpen: boolean
+  onDebugOpenChange: (v: boolean) => void
 }
 
 export default function ViewportToolbar({
@@ -22,6 +24,8 @@ export default function ViewportToolbar({
   particlesPlaying,
   onParticlesPlayingChange,
   onResetView,
+  debugOpen,
+  onDebugOpenChange,
 }: ViewportToolbarProps) {
   return (
     <div className="vp-tools" role="toolbar" aria-label="Viewport tools">
@@ -105,6 +109,25 @@ export default function ViewportToolbar({
             <path fill="currentColor" d="M8.2 5.4v13.2L18.4 12 8.2 5.4Z" />
           </svg>
         )}
+      </button>
+
+      <button
+        type="button"
+        className={`vp-tools__btn ${debugOpen ? 'vp-tools__btn--on' : ''}`}
+        aria-pressed={debugOpen}
+        title={debugOpen ? 'Hide debug layers' : 'Debug layers'}
+        onClick={() => onDebugOpenChange(!debugOpen)}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+          <rect x="7.5" y="7.5" width="9" height="11.5" rx="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            d="M9.5 6.2 8 4.5M14.5 6.2 16 4.5M7.5 11H4.5M19.5 11h-3M7.5 15.5l-3 1.5M16.5 15.5l3 1.5M12 10.5v6"
+          />
+        </svg>
       </button>
 
       <button
