@@ -315,7 +315,18 @@
 }
 
 .layer-card__name:hover {
-  color: var(--accent-ink);
+  color: var(--accent-hot);
+}
+
+/* Fold caret: points right when folded, down when the card is open. */
+.layer-card__actions .layer-card__fold {
+  font-size: 0.95rem;
+  transition: transform 0.15s ease, color 0.12s ease;
+}
+
+.layer-card__actions .layer-card__fold.is-open {
+  transform: rotate(90deg);
+  color: var(--accent);
 }
 
 .layer-card__type {
@@ -349,7 +360,7 @@
 }
 
 .layer-card__remove:hover {
-  color: var(--accent-ink);
+  color: var(--accent-hot);
   background: rgba(196, 154, 90, 0.14);
 }
 

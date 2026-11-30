@@ -84,6 +84,7 @@ export function bodySignature(body: SystemBody): string {
     scars,
     body.orbit.size,
     body.orbit.distance,
+    body.orbit.shape ?? '',
     body.orbit.eccentricity,
     body.orbit.tilt,
     body.orbit.pace,
@@ -121,7 +122,6 @@ export function demoInsertionOrbit(
           ...defaultPlanetOrbit(entry.digits),
           size: 0.34,
           distance: 3.25,
-          eccentricity: 0.28,
           tilt: 0.1,
           pace: 1,
         },
@@ -142,7 +142,6 @@ export function demoInsertionOrbit(
         size: clamp(0.26 + (index % 3) * 0.03, 0.18, 0.5),
         // null → resolveOrbitDistance uses index + spread (separate track).
         distance: null,
-        eccentricity: 0.32,
         tilt: clamp(0.06 + index * 0.04, -0.85, 0.85),
         pace: 1,
       },

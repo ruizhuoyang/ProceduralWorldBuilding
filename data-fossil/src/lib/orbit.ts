@@ -8,7 +8,9 @@ export type PlanetOrbit = {
   size: number
   /** Semi-major axis. null = auto from save order + spread. */
   distance: number | null
-  /** 0 = circle. Used when system shape is ellipse. */
+  /** This planet's own orbit shape (older saves: undefined → the system-wide setting). */
+  shape?: OrbitShape
+  /** How stretched the ellipse is (0 = circle). Ignored for a circle orbit. */
   eccentricity: number
   /** -1 = ~-85°, 0 = equatorial, 1 = ~85°. */
   tilt: number
@@ -60,11 +62,20 @@ export function defaultPlanetSize(digits: string): number {
   return clamp(0.18 + Math.min(0.12, digits.length * 0.012), ORBIT_SIZE_MIN, ORBIT_SIZE_MAX)
 }
 
+/** A per-fossil eccentricity (0.08–0.46): each planet gets its own ellipse when switched to Ellipse. */
+export function defaultPlanetEccentricity(digits: string): number {
+  let h = 2166136261
+  for (let i = 0; i < digits.length; i++) h = Math.imul(h ^ digits.charCodeAt(i), 16777619)
+  return 0.08 + ((h >>> 0) % 1000) / 1000 * 0.38
+}
+
 export function defaultPlanetOrbit(digits: string): PlanetOrbit {
   return {
     size: defaultPlanetSize(digits),
     distance: null,
-    eccentricity: 0.42,
+    // New planets start on a circle; switching to Ellipse uses this fossil's own eccentricity.
+    shape: 'circle',
+    eccentricity: defaultPlanetEccentricity(digits),
     tilt: 0.18,
     pace: 1,
   }
@@ -84,6 +95,7 @@ export function normalizePlanetOrbit(raw: unknown, digits: string): PlanetOrbit 
       typeof src.distance === 'number' && Number.isFinite(src.distance)
         ? clamp(src.distance, ORBIT_DISTANCE_MIN, ORBIT_DISTANCE_MAX)
         : null,
+    shape: isOrbitShape(src.shape) ? src.shape : undefined,
     eccentricity: clamp(
       typeof src.eccentricity === 'number' && Number.isFinite(src.eccentricity)
         ? src.eccentricity
@@ -155,8 +167,9 @@ export function planetDisplayScale(size: number): number {
   return 0.03 + clamp(size, ORBIT_SIZE_MIN, ORBIT_SIZE_MAX) * 0.66
 }
 
-export function resolveEccentricity(orbit: PlanetOrbit, shape: OrbitShape): number {
-  if (shape === 'circle') return 0
+/** The planet's own shape wins; the system shape is only a fallback for older saves. */
+export function resolveEccentricity(orbit: PlanetOrbit, systemShape: OrbitShape): number {
+  if ((orbit.shape ?? systemShape) === 'circle') return 0
   return clamp(orbit.eccentricity, ORBIT_ECC_MIN, ORBIT_ECC_MAX)
 }
 

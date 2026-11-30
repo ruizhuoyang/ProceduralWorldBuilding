@@ -127,6 +127,8 @@ const WALL_FRAG = /* glsl */ `
   #include <clipping_planes_pars_fragment>
   varying vec3 vP;
   uniform float uRadius;
+  /** Surface radius along each cut face, by in-plane angle (row 0: x = 0 face, row 1: z = 0 face). */
+  uniform sampler2D uProfile;
   uniform int uCount;
   uniform float uR[${MAX_LAYERS}];
   uniform vec3 uA[${MAX_LAYERS}];
@@ -195,9 +197,18 @@ const WALL_FRAG = /* glsl */ `
     #include <clipping_planes_fragment>
     // Each cut face is a plane through the centre: (h, y) are its in-plane coordinates.
     float h = length(vP.xz);
-    vec3 q = vec3(h, vP.y, vP.x > vP.z ? 1.7 : 0.0) / uRadius;
-    float r = length(q.xy);
-    if (r > 1.0) discard;
+    float wallId = vP.x > vP.z ? 1.0 : 0.0;
+    vec3 q = vec3(h, vP.y, wallId * 1.7) / uRadius;
+    float rr = length(vec2(h, vP.y));
+    // The stone's real outline in this direction: the face stops exactly at the surface.
+    float phi = atan(vP.y, max(h, 1e-5));
+    float rs = texture2D(uProfile, vec2(phi / 3.14159265 + 0.5, (wallId + 0.5) * 0.5)).r;
+    if (rr > rs) discard;
+    // Layer coordinate: outer layers scale with the local surface radius (crust and mantle
+    // follow every lump), inner ones with the mean radius, so the core stays round.
+    float v = rr / uRadius;
+    float u = rr / max(rs, 1e-4);
+    float r = mix(v, u, smoothstep(0.15, 0.8, v));
     int idx = uCount - 1;
     for (int k = ${MAX_LAYERS - 1}; k >= 0; k--) {
       if (k < uCount && r <= uR[k]) idx = k;
@@ -263,8 +274,189 @@ const MIST_FRAG = /* glsl */ `
   }
 `
 
+// ── Exploded "layers" view ─────────────────────────────────────────────────────────────────
+//
+// Every layer is also built as a slab: the shell between its inner and outer radius, limited to
+// a polar cap (half-angle α) and an azimuth range Φ. With α = π and Φ = 3π/2 a slab is that
+// layer's whole shell minus the cut quarter — exactly the cutaway. Animating α down to a cap,
+// Φ up to 2π and pulling the slabs apart vertically turns the cutaway into a stacked "anatomy
+// of a planet" plate; opening one slab back to α = π shows that layer as a complete sphere.
+
+const SLAB_VERT = /* glsl */ `
+  varying vec3 vO;
+  varying vec3 vN;
+  void main() {
+    vO = position;
+    vN = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const SLAB_FRAG = /* glsl */ `
+  varying vec3 vO;
+  varying vec3 vN;
+  uniform vec3 uA;
+  uniform vec3 uB;
+  uniform float uGlow;
+  uniform float uStyle;
+  uniform float uTime;
+  uniform float uSeed;
+  uniform float uRadius;
+  uniform float uOpacity;
+  ${NOISE}
+  void main() {
+    vec3 q = vO / uRadius;
+    vec3 p = q * 7.0 + uSeed;
+    float glow = uGlow;
+    vec3 c;
+    if (uStyle < 0.5) {
+      float n = anFbm(p);
+      float cr = abs(anFbm(p * 0.6 + 4.0) - 0.5);
+      c = mix(uB, uA, smoothstep(0.25, 0.8, n));
+      c *= 1.0 - (1.0 - smoothstep(0.004, 0.014, cr)) * 0.45;
+      float speck = step(0.985, anHash(floor(q * 260.0) + uSeed));
+      c = mix(c, vec3(0.86, 0.62, 0.32), speck * 0.7);
+    } else if (uStyle < 1.5) {
+      float n = anFbm(p * 0.8 + vec3(0.0, uTime * 0.05, uTime * 0.03));
+      float seam = 1.0 - smoothstep(0.0, 0.08, abs(n - 0.5));
+      c = mix(uB, uA, smoothstep(0.3, 0.7, n)) + vec3(1.0, 0.8, 0.45) * seam * 0.6;
+      glow *= 0.75 + 0.5 * n;
+    } else if (uStyle < 2.5) {
+      float n = anFbm(p * 0.5 + vec3(uTime * 0.03, 0.0, 0.0));
+      c = mix(uB, uA, smoothstep(0.2, 0.85, n));
+    } else if (uStyle < 3.5) {
+      vec3 w = vec3(anFbm(p * 0.6), anFbm(p * 0.6 + 5.2), anFbm(p * 0.6 + 9.1)) - 0.5;
+      float n = anFbm(p * 0.8 + w * 2.6 + vec3(0.0, 0.0, uTime * 0.04));
+      c = mix(uB, uA, smoothstep(0.2, 0.85, n));
+      glow *= 0.6 + 0.8 * n;
+    } else if (uStyle < 4.5) {
+      float g = anHash(floor(q * 38.0) + uSeed);
+      float n = anFbm(p * 1.6);
+      c = mix(uB, uA, 0.35 + 0.45 * g + 0.2 * n);
+    } else {
+      float n = anFbm(vec3(length(q) * 30.0, q.y * 3.0, uSeed));
+      c = mix(uB, uA, smoothstep(0.2, 0.8, n));
+      float bub = step(0.992, anHash(floor(q * 300.0) + uSeed));
+      c = mix(c, vec3(1.0), bub * 0.5);
+    }
+    // Two-sided soft key light from the upper right (view space).
+    float diff = abs(dot(normalize(vN), normalize(vec3(0.45, 0.7, 0.55))));
+    vec3 col = c * (0.42 + 0.68 * diff) + c * glow * 1.4;
+    gl_FragColor = vec4(col, uOpacity);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
+/** Shell between r0 and r1, polar cap θ ≤ α around +y, azimuth φ ∈ [φ0, φ0 + Φ] (φ from +x toward +z). */
+function buildSlabGeometry(r0: number, r1: number, alpha: number, phi0: number, phiLen: number): THREE.BufferGeometry {
+  const pos: number[] = []
+  const nor: number[] = []
+  const idx: number[] = []
+  const SEG = 72
+  const RING = 24
+  const full = phiLen >= Math.PI * 2 - 1e-4
+  const grid = (
+    rows: number,
+    cols: number,
+    at: (u: number, v: number) => [number, number, number, number, number, number],
+  ) => {
+    const base = pos.length / 3
+    for (let j = 0; j <= rows; j++) {
+      for (let k = 0; k <= cols; k++) {
+        const [x, y, z, nx, ny, nz] = at(j / rows, k / cols)
+        pos.push(x, y, z)
+        nor.push(nx, ny, nz)
+      }
+    }
+    for (let j = 0; j < rows; j++) {
+      for (let k = 0; k < cols; k++) {
+        const a = base + j * (cols + 1) + k
+        const b = a + cols + 1
+        idx.push(a, b, a + 1, a + 1, b, b + 1)
+      }
+    }
+  }
+  const sph = (r: number, th: number, ph: number, sign: number): [number, number, number, number, number, number] => {
+    const s = Math.sin(th)
+    const x = s * Math.cos(ph)
+    const y = Math.cos(th)
+    const z = s * Math.sin(ph)
+    return [x * r, y * r, z * r, x * sign, y * sign, z * sign]
+  }
+  // Outer and inner cap surfaces.
+  grid(RING, SEG, (u, v) => sph(r1, u * alpha, phi0 + v * phiLen, 1))
+  if (r0 > 1e-4) grid(RING, SEG, (u, v) => sph(r0, u * alpha, phi0 + v * phiLen, -1))
+  // Rim of the cap (θ = α): the layer's thickness seen from the side.
+  if (alpha < Math.PI - 1e-3) {
+    grid(1, SEG, (u, v) => {
+      const ph = phi0 + v * phiLen
+      const r = r0 + (r1 - r0) * u
+      const s = Math.sin(alpha)
+      const c = Math.cos(alpha)
+      return [s * Math.cos(ph) * r, c * r, s * Math.sin(ph) * r, c * Math.cos(ph), -s, c * Math.sin(ph)]
+    })
+  }
+  // Cut faces at both ends of the azimuth range (the cutaway's walls).
+  if (!full) {
+    for (const [ph, side] of [
+      [phi0, -1],
+      [phi0 + phiLen, 1],
+    ] as const) {
+      const nx = -Math.sin(ph) * side
+      const nz = Math.cos(ph) * side
+      grid(RING, 2, (u, v) => {
+        const th = u * alpha
+        const r = r0 + (r1 - r0) * v
+        const s = Math.sin(th)
+        return [s * Math.cos(ph) * r, Math.cos(th) * r, s * Math.sin(ph) * r, nx, 0, nz]
+      })
+    }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  geo.setIndex(idx)
+  return geo
+}
+
+export type AnatomyMode = 'cutaway' | 'stack' | 'focus'
+
+type Slab = {
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
+  r0: number
+  r1: number
+  /** Cap half-angle in the stacked plate. */
+  alphaStack: number
+  /** Vertical position in the stacked plate. */
+  stackY: number
+  label: CSS2DObject
+  labelY: number
+}
+
+export type CameraGoal = { position: THREE.Vector3; target: THREE.Vector3; minDistance: number }
+
+function layerNote(layer: AnatomyLayer): string {
+  return [
+    'Solid rock — silicate minerals that creep and flow only over millions of years.',
+    'Molten and convecting; this churning liquid drives the planet’s magnetic field.',
+    'Liquid water, darker, colder and denser with depth.',
+    'Gas squeezed by the weight above; deeper down it glows and behaves like a fluid.',
+    'Solid iron–nickel, crystallised under immense pressure and heat.',
+    'Ice and glassy crystal, layered as it froze.',
+  ][layer.style]!
+}
+
+const ease = (t: number) => t * t * (3 - 2 * t)
+
 export type PlanetAnatomy = {
   group: THREE.Group
+  /** Cutaway parts (cut faces, crust back faces, core ball, leaders, labels, mist). */
+  cut: THREE.Group
+  /** Exploded slabs. */
+  stack: THREE.Group
+  slabs: Slab[]
+  layers: AnatomyLayer[]
   planes: THREE.Plane[]
   wallMaterial: THREE.ShaderMaterial
   backMaterial: THREE.MeshStandardMaterial
@@ -275,6 +467,25 @@ export type PlanetAnatomy = {
   labels: CSS2DObject[]
   key: string
   time: number
+  mode: AnatomyMode
+  focus: number
+  /** 0 = cutaway … 1 = stacked plate. */
+  explode: number
+  /** 0 = stacked … 1 = focused layer opened to a full sphere. */
+  open: number
+  /** Last geometry state built, to skip rebuilding while idle. */
+  built: string
+  /** The studio rock (outer surface) is hidden once the slabs start to separate. */
+  hideRock: boolean
+  goal: CameraGoal
+  goalVersion: number
+  hud: HTMLDivElement
+  card: HTMLDivElement
+  canvas: HTMLElement
+  camera: THREE.PerspectiveCamera
+  raycaster: THREE.Raycaster
+  down: { x: number; y: number } | null
+  listeners: Array<[string, (e: PointerEvent) => void]>
 }
 
 /** Clip planes (world space): removes the x > 0 ∧ z > 0 quarter (use with clipIntersection). */
@@ -298,8 +509,101 @@ function meshRadii(geometry: THREE.BufferGeometry): { inner: number; outer: numb
   return { inner: min * 0.995, outer: max }
 }
 
+const PROFILE_BINS = 512
+
+/**
+ * Surface radius along both cut planes, by in-plane angle φ ∈ [-π/2, π/2] (from the face's
+ * horizontal axis toward +y). Exact: every mesh edge that crosses the plane contributes its
+ * crossing point; empty bins are filled by interpolation. Row 0 = x = 0 face (horizontal +z),
+ * row 1 = z = 0 face (horizontal +x).
+ */
+function sectionProfile(geometry: THREE.BufferGeometry): { rows: [Float32Array, Float32Array]; mean: number } {
+  const pos = geometry.getAttribute('position')
+  const index = geometry.getIndex()
+  const rows: [Float32Array, Float32Array] = [new Float32Array(PROFILE_BINS), new Float32Array(PROFILE_BINS)]
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const triCount = index ? index.count / 3 : pos.count / 3
+  const vid = (t: number, k: number) => (index ? index.getX(t * 3 + k) : t * 3 + k)
+  const put = (row: 0 | 1, h: number, y: number) => {
+    if (h < -1e-4) return
+    const phi = Math.atan2(y, Math.max(h, 0))
+    const bin = Math.min(PROFILE_BINS - 1, Math.max(0, Math.floor((phi / Math.PI + 0.5) * PROFILE_BINS)))
+    const r = Math.hypot(h, y)
+    if (r > rows[row][bin]!) rows[row][bin] = r
+  }
+  for (let t = 0; t < triCount; t++) {
+    for (let k = 0; k < 3; k++) {
+      a.fromBufferAttribute(pos, vid(t, k))
+      b.fromBufferAttribute(pos, vid(t, (k + 1) % 3))
+      // Plane x = 0 → face 0 (horizontal axis +z).
+      if ((a.x <= 0) !== (b.x <= 0)) {
+        const f = a.x / (a.x - b.x)
+        put(0, a.z + (b.z - a.z) * f, a.y + (b.y - a.y) * f)
+      }
+      // Plane z = 0 → face 1 (horizontal axis +x).
+      if ((a.z <= 0) !== (b.z <= 0)) {
+        const f = a.z / (a.z - b.z)
+        put(1, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
+      }
+    }
+  }
+  let sum = 0
+  let n = 0
+  for (const row of rows) {
+    // Fill gaps between sampled bins.
+    let last = -1
+    for (let i = 0; i < PROFILE_BINS; i++) {
+      if (row[i]! <= 0) continue
+      if (last < 0) for (let j = 0; j < i; j++) row[j] = row[i]!
+      else for (let j = last + 1; j < i; j++) row[j] = row[last]! + ((row[i]! - row[last]!) * (j - last)) / (i - last)
+      last = i
+    }
+    if (last < 0) row.fill(1)
+    else for (let j = last + 1; j < PROFILE_BINS; j++) row[j] = row[last]!
+    // Pull a hair inside the surface so the face never pokes out past the silhouette.
+    for (let i = 0; i < PROFILE_BINS; i++) {
+      row[i] = row[i]! * 0.992
+      sum += row[i]!
+      n += 1
+    }
+  }
+  return { rows, mean: n ? sum / n : 1 }
+}
+
+function profileTexture(rows: [Float32Array, Float32Array]): THREE.DataTexture {
+  const data = new Uint16Array(PROFILE_BINS * 2)
+  for (let r = 0; r < 2; r++) {
+    for (let i = 0; i < PROFILE_BINS; i++) data[r * PROFILE_BINS + i] = THREE.DataUtils.toHalfFloat(rows[r]![i]!)
+  }
+  const tex = new THREE.DataTexture(data, PROFILE_BINS, 2, THREE.RedFormat, THREE.HalfFloatType)
+  tex.minFilter = THREE.LinearFilter
+  tex.magFilter = THREE.LinearFilter
+  tex.wrapS = THREE.ClampToEdgeWrapping
+  tex.wrapT = THREE.ClampToEdgeWrapping
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Surface radius on a face at in-plane angle φ (CPU side, for label anchors). */
+function profileAt(row: Float32Array, phi: number): number {
+  const x = (phi / Math.PI + 0.5) * PROFILE_BINS - 0.5
+  const i = Math.max(0, Math.min(PROFILE_BINS - 1, Math.floor(x)))
+  const j = Math.min(PROFILE_BINS - 1, i + 1)
+  const f = Math.max(0, Math.min(1, x - i))
+  return row[i]! + (row[j]! - row[i]!) * f
+}
+
 function halfDisc(radius: number, start: number) {
   return new THREE.CircleGeometry(radius, 160, start, Math.PI)
+}
+
+export type AnatomyHost = {
+  /** Element the mode switch / layer card are laid over. */
+  container: HTMLElement
+  /** Canvas that receives clicks on the slabs. */
+  canvas: HTMLElement
+  camera: THREE.PerspectiveCamera
 }
 
 export function createPlanetAnatomy(
@@ -308,20 +612,31 @@ export function createPlanetAnatomy(
   seed: number,
   planes: THREE.Plane[],
   key: string,
+  host: AnatomyHost,
 ): PlanetAnatomy {
   const layers = anatomyLayers(kind).slice(0, MAX_LAYERS)
   const gas = kind === 'gas'
-  const { inner: R, outer: reach } = meshRadii(geometry)
+  const { outer: reach } = meshRadii(geometry)
+  const profile = sectionProfile(geometry)
+  const profileTex = profileTexture(profile.rows)
+  // Reference radius for the round inner layers, the slabs and the labels.
+  const R = profile.mean
   const group = new THREE.Group()
   group.name = 'planetAnatomy'
+  const cut = new THREE.Group()
+  const stack = new THREE.Group()
+  stack.visible = false
+  group.add(cut, stack)
 
   const pad = <T>(arr: T[], fill: T) => Array.from({ length: MAX_LAYERS }, (_, i) => arr[i] ?? fill)
   const col = (hex: string) => new THREE.Color(hex)
+  const seedU = (seed % 1000) * 0.137
   const wallMaterial = new THREE.ShaderMaterial({
     vertexShader: WALL_VERT,
     fragmentShader: WALL_FRAG,
     uniforms: {
       uRadius: { value: R },
+      uProfile: { value: profileTex },
       uCount: { value: layers.length },
       uR: { value: pad(layers.map((l) => l.r), 1) },
       uA: { value: pad(layers.map((l) => col(l.a)), col('#000000')) },
@@ -329,17 +644,18 @@ export function createPlanetAnatomy(
       uGlow: { value: pad(layers.map((l) => l.glow), 0) },
       uStyle: { value: pad(layers.map((l) => l.style as number), 0) },
       uTime: { value: 0 },
-      uSeed: { value: (seed % 1000) * 0.137 },
+      uSeed: { value: seedU },
       uGas: { value: gas ? 1 : 0 },
     },
     side: THREE.DoubleSide,
   })
 
   // Cut face on the x = 0 plane (covers z > 0, faces +x) and on the z = 0 plane (x > 0, faces +z).
-  const wallA = new THREE.Mesh(halfDisc(R, Math.PI / 2), wallMaterial)
+  // Faces are sized to the farthest point; the shader trims them to the real outline.
+  const wallA = new THREE.Mesh(halfDisc(reach * 1.01, Math.PI / 2), wallMaterial)
   wallA.rotation.y = Math.PI / 2
-  const wallB = new THREE.Mesh(halfDisc(R, -Math.PI / 2), wallMaterial)
-  group.add(wallA, wallB)
+  const wallB = new THREE.Mesh(halfDisc(reach * 1.01, -Math.PI / 2), wallMaterial)
+  cut.add(wallA, wallB)
 
   // Inside of the shell between the cut rim and the real (irregular) surface: crust.
   const crust = layers[layers.length - 1]!
@@ -353,7 +669,7 @@ export function createPlanetAnatomy(
     clippingPlanes: planes,
     clipIntersection: true,
   })
-  group.add(new THREE.Mesh(geometry, backMaterial))
+  cut.add(new THREE.Mesh(geometry, backMaterial))
 
   // Inner core as a real ball bulging into the cut (like a dissected moon), unclipped.
   let coreMaterial: THREE.MeshStandardMaterial | null = null
@@ -366,8 +682,20 @@ export function createPlanetAnatomy(
       emissive: new THREE.Color(core.b),
       emissiveIntensity: core.style === 4 ? 0.08 : 0.25,
     })
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(R * core.r * 0.72, 48, 32), coreMaterial)
-    group.add(ball)
+    cut.add(new THREE.Mesh(new THREE.SphereGeometry(R * core.r * 0.72, 48, 32), coreMaterial))
+  }
+
+  // The anatomy object is built below; label clicks need it, so they go through this ref.
+  let self: PlanetAnatomy | null = null
+  const makeLabel = (text: string, onClick: () => void) => {
+    const el = document.createElement('div')
+    el.className = 'anatomy-label anatomy-label--pick'
+    el.textContent = text
+    el.addEventListener('click', (e) => {
+      e.stopPropagation()
+      onClick()
+    })
+    return el
   }
 
   // Labels like an anatomy plate: a leader line from each layer (on the +z cut face) out to a
@@ -377,18 +705,21 @@ export function createPlanetAnatomy(
   const colX = reach * 1.12
   layers.forEach((layer, i) => {
     const inner = i === 0 ? 0 : layers[i - 1]!.r
-    const mid = (inner + layer.r) * 0.5 * R
     const rowY = R * (0.62 - (i / Math.max(1, layers.length - 1)) * 1.24)
-    const ay = THREE.MathUtils.clamp(rowY, -mid * 0.7, mid * 0.7)
-    const ax = Math.sqrt(Math.max(0, mid * mid - ay * ay))
+    // Anchor in the middle of the layer on the z = 0 face, using the same terrain-following
+    // radius mapping as the shader (layer fraction ρ ↔ distance from the centre).
+    const rho = (inner + layer.r) * 0.5
+    const phi = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(rowY / (rho * R + 1e-6), -1, 1)), -1.1, 1.1)
+    const rs = profileAt(profile.rows[1], phi)
+    const w = THREE.MathUtils.smoothstep(rho, 0.15, 0.8)
+    const mid = rho / ((1 - w) / R + w / rs)
+    const ax = Math.cos(phi) * mid
+    const ay = Math.sin(phi) * mid
     linePts.push(ax, ay, 0.004, colX, rowY, 0.004)
-    const el = document.createElement('div')
-    el.className = 'anatomy-label'
-    el.textContent = layer.name
-    const obj = new CSS2DObject(el)
+    const obj = new CSS2DObject(makeLabel(layer.name, () => self && setAnatomyMode(self, 'focus', i)))
     obj.position.set(colX, rowY, 0.004)
     obj.center.set(0, 0.5)
-    group.add(obj)
+    cut.add(obj)
     labels.push(obj)
     // Dot where the leader touches the layer.
     const dot = new THREE.Mesh(
@@ -397,7 +728,7 @@ export function createPlanetAnatomy(
     )
     dot.position.set(ax, ay, 0.006)
     dot.renderOrder = 20
-    group.add(dot)
+    cut.add(dot)
   })
   const leaderGeo = new THREE.BufferGeometry()
   leaderGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePts, 3))
@@ -406,7 +737,7 @@ export function createPlanetAnatomy(
     new THREE.LineBasicMaterial({ color: 0xf4ede2, transparent: true, opacity: 0.75, depthTest: false }),
   )
   leaders.renderOrder = 19
-  group.add(leaders)
+  cut.add(leaders)
 
   // Gas giants: drifting mist in front of the cut, coloured by the shell it belongs to.
   let mist: THREE.Points | null = null
@@ -449,22 +780,258 @@ export function createPlanetAnatomy(
     })
     mist = new THREE.Points(geo, mat)
     mist.frustumCulled = false
-    group.add(mist)
+    cut.add(mist)
     mistData = { r, phi, d, side, speed }
   }
 
-  return { group, planes, wallMaterial, backMaterial, coreMaterial, mist, mistData, radius: R, labels, key, time: 0 }
+  // ── Slabs for the stacked plate ──
+  const W = R * 0.95
+  const GAP = R * 0.16
+  const slabs: Slab[] = []
+  // Outer layers on top, the core as a ball at the bottom (like an "anatomy of Earth" plate).
+  let cursor = 0
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const r0 = i === 0 ? 0 : layers[i - 1]!.r * R
+    const r1 = layers[i]!.r * R
+    const alphaStack = i === 0 ? Math.PI : Math.min(1.3, Math.asin(Math.min(1, W / (2 * r1))))
+    const top = r1
+    const bottom = i === 0 ? -r1 : r0 * Math.cos(alphaStack)
+    const stackY = cursor - top
+    cursor = stackY + bottom - GAP
+    const layer = layers[i]!
+    const material = new THREE.ShaderMaterial({
+      vertexShader: SLAB_VERT,
+      fragmentShader: SLAB_FRAG,
+      uniforms: {
+        uA: { value: col(layer.a) },
+        uB: { value: col(layer.b) },
+        uGlow: { value: layer.glow },
+        uStyle: { value: layer.style },
+        uTime: { value: 0 },
+        uSeed: { value: seedU + i * 3.1 },
+        uRadius: { value: R },
+        uOpacity: { value: 1 },
+      },
+      side: THREE.DoubleSide,
+      transparent: true,
+    })
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material)
+    mesh.userData.layerIndex = i
+    stack.add(mesh)
+    const label = new CSS2DObject(makeLabel(layer.name, () => self && setAnatomyMode(self, 'focus', i)))
+    label.center.set(0, 0.5)
+    const labelY = (top + bottom) * 0.5
+    label.position.set(W * 0.5 + R * 0.18, labelY, 0)
+    mesh.add(label)
+    slabs[i] = { mesh, r0, r1, alphaStack, stackY, label, labelY }
+  }
+  // Centre the plate vertically.
+  const span = -cursor - GAP
+  for (const s of slabs) s.stackY += span * 0.5
+
+  // ── HUD: mode switch + focused layer card ──
+  const hud = document.createElement('div')
+  hud.className = 'anatomy-hud'
+  hud.innerHTML =
+    '<button type="button" data-mode="cutaway">Cutaway</button><button type="button" data-mode="stack">Layers</button>'
+  const card = document.createElement('div')
+  card.className = 'anatomy-card'
+  card.hidden = true
+  host.container.append(hud, card)
+
+  const a: PlanetAnatomy = {
+    group,
+    cut,
+    stack,
+    slabs,
+    layers,
+    planes,
+    wallMaterial,
+    backMaterial,
+    coreMaterial,
+    mist,
+    mistData,
+    radius: R,
+    labels,
+    key,
+    time: 0,
+    mode: 'cutaway',
+    focus: -1,
+    explode: 0,
+    open: 0,
+    built: '',
+    hideRock: false,
+    goal: { position: new THREE.Vector3(2.75, 1.45, 2.75), target: new THREE.Vector3(), minDistance: 1.4 },
+    goalVersion: 0,
+    hud,
+    card,
+    canvas: host.canvas,
+    camera: host.camera,
+    raycaster: new THREE.Raycaster(),
+    down: null,
+    listeners: [],
+  }
+  self = a
+
+  hud.addEventListener('click', (e) => {
+    const mode = (e.target as HTMLElement).closest('button')?.dataset.mode as AnatomyMode | undefined
+    if (mode) setAnatomyMode(a, mode)
+  })
+  card.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('[data-back]')) setAnatomyMode(a, 'stack')
+  })
+
+  // Click a slab (not a drag) to open that layer.
+  const onDown = (e: PointerEvent) => {
+    a.down = { x: e.clientX, y: e.clientY }
+  }
+  const onUp = (e: PointerEvent) => {
+    const d = a.down
+    a.down = null
+    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || a.mode !== 'stack') return
+    const rect = a.canvas.getBoundingClientRect()
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1,
+    )
+    a.raycaster.setFromCamera(ndc, a.camera)
+    const hit = a.raycaster.intersectObjects(
+      a.slabs.map((s) => s.mesh),
+      false,
+    )[0]
+    const i = hit?.object.userData.layerIndex as number | undefined
+    if (typeof i === 'number') setAnatomyMode(a, 'focus', i)
+  }
+  a.canvas.addEventListener('pointerdown', onDown)
+  a.canvas.addEventListener('pointerup', onUp)
+  a.listeners.push(['pointerdown', onDown], ['pointerup', onUp])
+
+  syncHud(a)
+  return a
+}
+
+function syncHud(a: PlanetAnatomy) {
+  for (const b of a.hud.querySelectorAll('button')) {
+    const on = b.dataset.mode === (a.mode === 'focus' ? 'stack' : a.mode)
+    b.classList.toggle('is-on', on)
+  }
+  if (a.mode === 'focus' && a.focus >= 0) {
+    const layer = a.layers[a.focus]!
+    const inner = a.focus === 0 ? 0 : a.layers[a.focus - 1]!.r
+    const depth = `Depth ${Math.round((1 - layer.r) * 100)}–${Math.round((1 - inner) * 100)}% of the radius`
+    a.card.innerHTML = ''
+    const title = document.createElement('p')
+    title.className = 'anatomy-card__title'
+    title.textContent = layer.name
+    const meta = document.createElement('p')
+    meta.className = 'anatomy-card__meta'
+    meta.textContent = depth
+    const note = document.createElement('p')
+    note.className = 'anatomy-card__note'
+    note.textContent = layerNote(layer)
+    const back = document.createElement('button')
+    back.type = 'button'
+    back.dataset.back = '1'
+    back.className = 'anatomy-card__back'
+    back.textContent = '← All layers'
+    a.card.append(title, meta, note, back)
+    a.card.hidden = false
+  } else {
+    a.card.hidden = true
+  }
+}
+
+/** Switch the interior between the cutaway, the stacked layers and one opened layer. */
+export function setAnatomyMode(a: PlanetAnatomy, mode: AnatomyMode, focus = a.focus) {
+  a.mode = mode
+  if (mode === 'focus') a.focus = THREE.MathUtils.clamp(focus, 0, a.layers.length - 1)
+  const R = a.radius
+  if (mode === 'cutaway') {
+    // Same framing as entering the interior (INTERIOR_HOME in FossilCanvas).
+    a.goal = { position: new THREE.Vector3(2.75, 1.45, 2.75), target: new THREE.Vector3(), minDistance: 1.4 }
+  } else if (mode === 'stack') {
+    const top = Math.max(...a.slabs.map((s) => s.stackY + s.r1))
+    const bottom = Math.min(...a.slabs.map((s, i) => s.stackY + (i === 0 ? -s.r1 : s.r0 * Math.cos(s.alphaStack))))
+    const h = top - bottom
+    const dist = (h / 2 / Math.tan(THREE.MathUtils.degToRad(a.camera.fov) / 2)) * 1.45
+    const target = new THREE.Vector3(R * 0.45, (top + bottom) / 2, 0)
+    a.goal = { position: target.clone().add(new THREE.Vector3(0.18, 0.3, 1).normalize().multiplyScalar(dist)), target, minDistance: 0.6 * R }
+  } else {
+    const r = a.slabs[a.focus]!.r1
+    const dist = (r / Math.sin(THREE.MathUtils.degToRad(a.camera.fov) / 2)) * 1.35
+    a.goal = {
+      position: new THREE.Vector3(0.75, 0.35, 1).normalize().multiplyScalar(dist),
+      target: new THREE.Vector3(),
+      minDistance: r * 1.3,
+    }
+  }
+  a.goalVersion += 1
+  syncHud(a)
 }
 
 export function stepPlanetAnatomy(a: PlanetAnatomy, dt: number, camera: THREE.PerspectiveCamera, viewHeight: number) {
-  a.time += Math.min(Math.max(dt, 0), 0.05)
+  const step = Math.min(Math.max(dt, 0), 0.05)
+  a.time += step
   a.wallMaterial.uniforms.uTime!.value = a.time
-  if (!a.mist || !a.mistData) return
+
+  // Ease toward the mode: leaving a focused layer closes it first, then the plate collapses.
+  const k = 1 - Math.exp(-step * 3.2)
+  const openTarget = a.mode === 'focus' ? 1 : 0
+  const explodeTarget = a.mode === 'cutaway' && a.open < 0.02 ? 0 : 1
+  a.open += (openTarget - a.open) * k
+  a.explode += (explodeTarget - a.explode) * k
+  if (Math.abs(a.open - openTarget) < 0.002) a.open = openTarget
+  if (Math.abs(a.explode - explodeTarget) < 0.002) a.explode = explodeTarget
+
+  const e = ease(a.explode)
+  const o = ease(a.open)
+  const exploded = a.explode > 0.001
+  a.cut.visible = !exploded
+  a.stack.visible = exploded
+  a.hideRock = a.explode > 0.08
+  if (exploded) {
+    const stateKey = `${a.explode.toFixed(3)}:${a.open.toFixed(3)}:${a.focus}`
+    const rebuild = stateKey !== a.built
+    a.built = stateKey
+    const phiLen = THREE.MathUtils.lerp(Math.PI * 1.5, Math.PI * 2, e)
+    const phi0 = Math.PI / 2 - (phiLen - Math.PI * 1.5) / 2
+    a.slabs.forEach((s, i) => {
+      const focused = i === a.focus
+      let alpha = THREE.MathUtils.lerp(Math.PI, s.alphaStack, e)
+      let y = s.stackY * e
+      let opacity = 1
+      if (a.focus >= 0 && a.open > 0) {
+        if (focused) {
+          alpha = THREE.MathUtils.lerp(alpha, Math.PI, o)
+          y = THREE.MathUtils.lerp(y, 0, o)
+        } else {
+          // Outer layers slide up out of view, inner ones down.
+          y += (i > a.focus ? 1 : -1) * o * a.radius * 3
+          opacity = 1 - o
+        }
+      }
+      const fullPhi = focused ? THREE.MathUtils.lerp(phiLen, Math.PI * 2, o) : phiLen
+      const p0 = Math.PI / 2 - (fullPhi - Math.PI * 1.5) / 2
+      if (rebuild) {
+        s.mesh.geometry.dispose()
+        s.mesh.geometry = buildSlabGeometry(s.r0, s.r1, alpha, focused ? p0 : phi0, fullPhi)
+      }
+      s.mesh.position.y = y
+      s.mesh.visible = opacity > 0.01
+      s.mesh.material.uniforms.uOpacity!.value = opacity
+      s.mesh.material.depthWrite = opacity > 0.99
+      s.mesh.material.uniforms.uTime!.value = a.time
+      // Stack labels follow the slab; they hide while a layer is open.
+      s.label.position.y = s.labelY * (alpha < Math.PI - 0.01 ? 1 : 0)
+      s.label.visible = a.mode === 'stack' && a.explode > 0.9
+    })
+  }
+
+  if (!a.mist || !a.mistData || exploded) return
   const { r, phi, d, side, speed } = a.mistData
   const attr = a.mist.geometry.getAttribute('position') as THREE.BufferAttribute
   const pos = attr.array as Float32Array
   const R = a.radius
-  const step = Math.min(Math.max(dt, 0), 0.05)
   for (let i = 0; i < r.length; i++) {
     // Circulate inside the half disc; wrap from one edge back to the other.
     let p = phi[i]! + speed[i]! * step
@@ -492,7 +1059,11 @@ export function stepPlanetAnatomy(a: PlanetAnatomy, dt: number, camera: THREE.Pe
 export function disposePlanetAnatomy(a: PlanetAnatomy | null | undefined) {
   if (!a) return
   a.group.removeFromParent()
+  for (const [type, fn] of a.listeners) a.canvas.removeEventListener(type, fn as EventListener)
+  a.hud.remove()
+  a.card.remove()
   for (const label of a.labels) label.element.remove()
+  for (const s of a.slabs) s.label.element.remove()
   a.group.traverse((o) => {
     const mesh = o as THREE.Mesh
     // The back-face crust shares the rock's geometry — never dispose that one.
@@ -504,6 +1075,7 @@ export function disposePlanetAnatomy(a: PlanetAnatomy | null | undefined) {
   })
   a.mist?.geometry.dispose()
   ;(a.mist?.material as THREE.Material | undefined)?.dispose()
+  ;(a.wallMaterial.uniforms.uProfile?.value as THREE.Texture | undefined)?.dispose()
   a.wallMaterial.dispose()
   a.backMaterial.dispose()
   a.coreMaterial?.dispose()
