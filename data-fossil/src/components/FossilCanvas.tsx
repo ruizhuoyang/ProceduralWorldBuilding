@@ -2198,17 +2198,6 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     bag.scene.add(bag.spaceDust.points)
     bag.scene.add(bag.distant.root)
     bagRef.current = bag
-    // TEMP (About images): render one frame and return it as a PNG data URL.
-    if (import.meta.env.DEV) {
-      ;(window as unknown as { __dfCapture?: () => string }).__dfCapture = () => {
-        for (let i = 0; i < 60; i++) bag.controls.update()
-        bag.renderer.clear()
-        cosmos.render(bag.renderer, bag.camera, bag.orbitSystem ? systemPosRef.current : undefined)
-        bag.renderer.clearDepth()
-        bag.renderer.render(bag.scene, bag.camera)
-        return bag.renderer.domElement.toDataURL('image/png')
-      }
-    }
     applyLighting(bag, lightingRef.current)
     applyAtmosphereState(bag, atmosphereRef.current, wireframeRef.current)
     applyViewportMode(bag, viewportModeRef.current)

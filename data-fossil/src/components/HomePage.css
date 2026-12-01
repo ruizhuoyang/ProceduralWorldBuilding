@@ -171,7 +171,7 @@
 }
 
 .home__about-panel {
-  width: min(38rem, 100%);
+  width: min(44rem, 100%);
   margin: auto;
   padding: clamp(1.5rem, 4vw, 2.5rem) 0;
 }
@@ -264,6 +264,47 @@
   font-size: 0.88rem;
   line-height: 1.6;
   color: var(--text-muted, #a89d8c);
+}
+
+/* Steps with a picture: text left, a small 16:9 frame right (stacked on phones). */
+.home__about-steps li.has-img {
+  grid-template-columns: minmax(0, 1fr) 13.5rem;
+  grid-template-rows: auto 1fr;
+  column-gap: 1.1rem;
+  align-items: start;
+}
+
+.home__about-steps li.has-img .home__about-step-title {
+  grid-column: 1;
+}
+
+.home__about-steps li.has-img .home__about-step-text {
+  grid-column: 1;
+}
+
+.home__about-step-img {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid var(--glass-border, rgba(217, 154, 78, 0.22));
+  border-radius: 2px;
+  background: #050507;
+}
+
+@media (max-width: 640px) {
+  .home__about-steps li.has-img {
+    grid-template-columns: 1fr;
+  }
+
+  .home__about-step-img {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 0.55rem;
+  }
 }
 
 .home__about-course {
