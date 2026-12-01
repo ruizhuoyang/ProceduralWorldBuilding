@@ -404,3 +404,93 @@
   background: var(--accent-hot);
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 8px rgba(234, 176, 106, 0.8);
 }
+
+/* Show Mapping: framed close-ups of each digit region, tied to the planet by leader lines. */
+.map-callouts {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.map-callouts__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.map-callouts__line {
+  stroke: rgba(236, 228, 214, 0.7);
+  stroke-width: 1;
+}
+
+.map-callouts__ring {
+  fill: none;
+  stroke: rgba(236, 228, 214, 0.95);
+  stroke-width: 1.4;
+}
+
+.map-callouts__line.is-back,
+.map-callouts__ring.is-back {
+  opacity: 0.3;
+  stroke-dasharray: 3 3;
+}
+
+.map-callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 112px;
+  transition: transform 0.35s ease, opacity 0.25s ease;
+}
+
+.map-callout.is-back {
+  opacity: 0.38;
+}
+
+.map-callout__img {
+  display: block;
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  background: #050505;
+  border: 1px solid var(--accent-line);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.map-callout__num {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-family: 'IBM Plex Mono', Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: #f4ede2;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.map-callout__cap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 4px;
+  font-family: 'DM Sans', sans-serif;
+  line-height: 1.2;
+}
+
+.map-callout__cap b {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f4ede2;
+}
+
+.map-callout__cap span {
+  font-family: 'IBM Plex Mono', Consolas, monospace;
+  font-size: 9px;
+  color: var(--text-muted);
+}

@@ -56,6 +56,14 @@ import {
 } from '../lib/markPlumes'
 import { createMistRibbons, disposeMistRibbons, stepMistRibbons, type MistRibbons } from '../lib/mistRibbons'
 import {
+  createMappingCallouts,
+  disposeMappingCallouts,
+  setCalloutImages,
+  updateMappingCallouts,
+  type CalloutItem,
+  type MappingCallouts,
+} from '../lib/mappingCallouts'
+import {
   anatomyClipPlanes,
   createPlanetAnatomy,
   disposePlanetAnatomy,
@@ -153,6 +161,8 @@ type FossilCanvasProps = {
   surfaceBody: SystemBody | null
   /** The studio fossil's memory note (its origin landmark on the surface walk). */
   memoryNote?: string
+  /** Toolbar Spin: the planet turns on its axis (View no longer spins by itself). */
+  spin?: boolean
   historyEntries: FossilHistoryEntry[]
   orbitSettings?: OrbitSystemSettings
   onSeedChange: (seed: number) => void
@@ -232,6 +242,9 @@ type SceneBag = {
   markPlumes: MarkPlumes | null
   /** Surface walk: haze ribbons flowing toward the next landmark. */
   mistRibbons: MistRibbons | null
+  /** Show Mapping: framed close-ups of each digit region with leader lines. */
+  mapCallouts: MappingCallouts | null
+  mapRegions: DigitRegion[]
   /** Interior view: cutaway anatomy (layered cut faces, labels). */
   anatomy: PlanetAnatomy | null
   anatomyPlanes: THREE.Plane[]
@@ -337,30 +350,6 @@ function clearMapping(group: THREE.Group) {
     })
   }
   disposeMappingShared(group)
-}
-
-function buildMappingMarkers(regions: DigitRegion[], group: THREE.Group, radiusHint: number) {
-  clearMapping(group)
-  const markerGeo = new THREE.SphereGeometry(0.035, 12, 12)
-  const markerMat = new THREE.MeshBasicMaterial({ color: 0xc49a5a })
-
-  for (const region of regions) {
-    const [cx, cy, cz] = region.center
-    const lift = radiusHint + 0.18
-    const marker = new THREE.Mesh(markerGeo, markerMat)
-    marker.position.set(cx * lift, cy * lift, cz * lift)
-    group.add(marker)
-
-    const el = document.createElement('div')
-    el.className = 'fossil-map-label'
-    el.textContent = `${region.index + 1}:${region.digit}`
-    const label = new CSS2DObject(el)
-    label.position.copy(marker.position).multiplyScalar(1.08)
-    group.add(label)
-  }
-
-  group.userData.sharedGeo = markerGeo
-  group.userData.sharedMat = markerMat
 }
 
 function disposeMappingShared(group: THREE.Group) {
@@ -1451,6 +1440,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     systemBodies,
     surfaceBody,
     memoryNote = '',
+    spin = false,
     historyEntries,
     orbitSettings = DEFAULT_ORBIT_SYSTEM,
     onSeedChange,
@@ -1481,6 +1471,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
   const surfaceBodyRef = useRef(surfaceBody)
   const memoryNoteRef = useRef(memoryNote)
   memoryNoteRef.current = memoryNote
+  const spinRef = useRef(spin)
+  spinRef.current = spin
   /**
    * The body walked on the surface. A system planet carries its own landmarks; the studio fossil
    * gets a stand-in body with one origin landmark (its digits + memory note), so the arrow, the
@@ -1806,12 +1798,101 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
 
     const mappingGroup = new THREE.Group()
     mappingGroup.visible = false
-    scene.add(mappingGroup)
+    rock.add(mappingGroup)
 
     const worldGroup = new THREE.Group()
     buildWorldHelpers(worldGroup)
     worldGroup.visible = viewportModeRef.current === 'edit'
     scene.add(worldGroup)
+
+    /** Show Mapping: build / refresh the callout sheet and its close-up photos. */
+    const syncMapCallouts = () => {
+      const active =
+        showMappingRef.current &&
+        bag.mappingGroup.visible &&
+        !bag.orbitSystem &&
+        !isLookAroundView(bag) &&
+        bag.mapRegions.length > 0
+      if (!active) {
+        if (bag.mapCallouts) {
+          disposeMappingCallouts(bag.mapCallouts)
+          bag.mapCallouts = null
+        }
+        return
+      }
+      const key = `${bag.rock.geometry.uuid}|${bag.mapRegions.map((r) => r.digit).join('')}`
+      if (!bag.mapCallouts || bag.mapCallouts.key !== key) {
+        disposeMappingCallouts(bag.mapCallouts)
+        bag.rock.updateMatrixWorld(true)
+        const ray = new THREE.Raycaster()
+        const items: CalloutItem[] = bag.mapRegions.map((r) => {
+          const dir = new THREE.Vector3(...r.center).normalize()
+          const worldDir = dir.clone().transformDirection(bag.rock.matrixWorld)
+          const origin = bag.rock.getWorldPosition(new THREE.Vector3()).addScaledVector(worldDir, 8)
+          ray.set(origin, worldDir.clone().negate())
+          const hit = ray.intersectObject(bag.rock, false)[0]
+          const local = hit ? bag.rock.worldToLocal(hit.point.clone()) : dir.clone()
+          return { index: r.index, digit: r.digit, bump: r.bumpStrength, local, dir }
+        })
+        bag.mapCallouts = createMappingCallouts(container, items, key)
+      }
+      const c = bag.mapCallouts
+      if (c.needsCapture) {
+        c.needsCapture = false
+        setCalloutImages(c, captureCloseups(c.items))
+        // Redraw the real frame in the same task, so the close-up renders never reach the screen.
+        bag.renderer.clear()
+        cosmos.render(bag.renderer, bag.camera)
+        bag.renderer.clearDepth()
+        bag.renderer.render(bag.scene, bag.camera)
+      }
+      updateMappingCallouts(c, bag.camera, bag.rock, container)
+    }
+
+    /** Render a framed close-up of each region (straight off the canvas, cropped square). */
+    const captureCloseups = (items: CalloutItem[]): string[] => {
+      const canvas = bag.renderer.domElement
+      const W = canvas.width
+      const H = canvas.height
+      const side = Math.floor(Math.min(W, H) * 0.9)
+      const out = document.createElement('canvas')
+      out.width = 168
+      out.height = 168
+      const ctx = out.getContext('2d')
+      if (!ctx || side <= 0) return items.map(() => '')
+      const cam = new THREE.PerspectiveCamera(30, W / H, 0.005, 60)
+      const hidden: Array<[THREE.Object3D, boolean]> = []
+      const hide = (o: THREE.Object3D | null | undefined) => {
+        if (!o) return
+        hidden.push([o, o.visible])
+        o.visible = false
+      }
+      hide(bag.worldGroup)
+      hide(bag.atmosphere?.points)
+      hide(bag.fx?.root)
+      hide(bag.escapeTail?.points)
+      const urls = items.map((it) => {
+        const p = bag.rock.localToWorld(it.local.clone())
+        const n = it.dir.clone().transformDirection(bag.rock.matrixWorld)
+        const t = new THREE.Vector3(0, 1, 0).cross(n)
+        if (t.lengthSq() < 1e-6) t.set(1, 0, 0).cross(n)
+        t.normalize()
+        // Slightly oblique so the relief casts readable shading.
+        cam.position.copy(p).addScaledVector(n, 0.62).addScaledVector(t, 0.42)
+        cam.up.copy(new THREE.Vector3().crossVectors(n, t))
+        // Aim a little past the site so the planet's edge and space frame the shot.
+        cam.lookAt(p.clone().addScaledVector(t, -0.08))
+        cam.updateMatrixWorld()
+        bag.renderer.clear()
+        bag.renderer.render(bag.scene, cam)
+        ctx.fillStyle = '#000'
+        ctx.fillRect(0, 0, out.width, out.height)
+        ctx.drawImage(canvas, (W - side) / 2, (H - side) / 2, side, side, 0, 0, out.width, out.height)
+        return out.toDataURL('image/jpeg', 0.86)
+      })
+      for (const [o, v] of hidden) o.visible = v
+      return urls
+    }
 
     const axesScene = new THREE.Scene()
     const axesCam = new THREE.OrthographicCamera(-1.4, 1.4, 1.4, -1.4, 0.1, 10)
@@ -1869,6 +1950,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       gasScape: null,
       markPlumes: null,
       mistRibbons: null,
+      mapCallouts: null,
+      mapRegions: [],
       anatomy: null,
       anatomyPlanes: anatomyClipPlanes(),
       anatomyGoalSeen: 0,
@@ -1990,8 +2073,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
 
       clearMapping(bag.mappingGroup)
       if (showMappingRef.current && !bag.orbitSystem && !isLookAroundView(bag)) {
-        const radiusHint = p.baseRadius + p.noiseStrength * 0.5 + p.digitStrength * 0.5
-        buildMappingMarkers(regions, bag.mappingGroup, radiusHint)
+        // The digit regions are annotated by framed close-up callouts (mappingCallouts).
+        bag.mapRegions = regions
         bag.mappingGroup.visible = true
       } else {
         bag.mappingGroup.visible = false
@@ -2255,7 +2338,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
           }
           renderTimelapseHud(bag)
         }
-        if (bag.viewportMode === 'view' && !isLookAroundView(bag)) {
+        if (spinRef.current && !isLookAroundView(bag)) {
           bag.rock.rotation.y += dt * VIEW_SPIN_RAD_PER_SEC
         }
         if (bag.interiorView) {
@@ -2299,6 +2382,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.renderer.clearDepth()
       bag.renderer.render(bag.scene, bag.camera)
       bag.labelRenderer.render(bag.scene, bag.camera)
+
+      syncMapCallouts()
 
       if (
         bag.viewportMode === 'edit' &&
@@ -2492,6 +2577,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.markPlumes = null
       disposeMistRibbons(bag.mistRibbons)
       bag.mistRibbons = null
+      disposeMappingCallouts(bag.mapCallouts)
+      bag.mapCallouts = null
       disposePlanetAnatomy(bag.anatomy)
       bag.anatomy = null
       bag.material.visible = true
