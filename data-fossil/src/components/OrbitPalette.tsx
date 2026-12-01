@@ -18,6 +18,7 @@ import {
   type PlanetOrbit,
 } from '../lib/orbit'
 import type { SystemBody } from '../lib/systemBodies'
+import { STAR_KINDS, type StarKind } from '../lib/solarSystem'
 import { FieldLabel, PaletteSelect, PaletteShell, SwitchRow } from './paletteUi'
 import './Controls.css'
 
@@ -36,9 +37,21 @@ type OrbitPaletteProps = {
   historyEntries: FossilHistoryEntry[]
   onClearSystem: () => void
   onRemoveBody: (id: string) => void
+  /** Save this body to the planet tray row (bottom left). */
+  onSaveBody: (id: string) => void
+  isBodySaved: (body: SystemBody) => boolean
   onRenameBody: (id: string, label: string) => void
   collapsed: boolean
   onToggleCollapse: () => void
+  /** Star systems: one is active (its bodies are the ones above). */
+  systems: Array<{ id: string; name: string; count: number }>
+  activeSystemId: string
+  onSwitchSystem: (id: string) => void
+  onAddSystem: () => void
+  onRenameSystem: (id: string, name: string) => void
+  onDeleteSystem: (id: string) => void
+  starKind: StarKind
+  onStarKindChange: (kind: StarKind) => void
 }
 
 export default function OrbitPalette({
@@ -55,10 +68,22 @@ export default function OrbitPalette({
   historyEntries,
   onClearSystem,
   onRemoveBody,
+  onSaveBody,
+  isBodySaved,
   onRenameBody,
   collapsed,
   onToggleCollapse,
+  systems,
+  activeSystemId,
+  onSwitchSystem,
+  onAddSystem,
+  onRenameSystem,
+  onDeleteSystem,
+  starKind,
+  onStarKindChange,
 }: OrbitPaletteProps) {
+  const [renamingSystem, setRenamingSystem] = useState<string | null>(null)
+  const [systemDraft, setSystemDraft] = useState('')
   const canCollide = bodies.length >= 2
   // A selected body's card can be folded away without deselecting it (caret, or click outside).
   const [foldedId, setFoldedId] = useState<string | null>(null)
@@ -109,7 +134,68 @@ export default function OrbitPalette({
   }, [bodies, collideSelectMoverId])
 
   return (
-    <PaletteShell label="Orbit" collapsed={collapsed} onToggleCollapse={onToggleCollapse}>
+    <PaletteShell label="Systems" collapsed={collapsed} onToggleCollapse={onToggleCollapse}>
+      <section className="controls__block">
+        <span className="controls__label">Star systems</span>
+        <div className="system-chips" role="tablist" aria-label="Star systems">
+          {systems.map((s) =>
+            renamingSystem === s.id ? (
+              <input
+                key={s.id}
+                className="system-chip system-chip--edit"
+                aria-label={`Rename ${s.name}`}
+                value={systemDraft}
+                maxLength={28}
+                autoFocus
+                onFocus={(e) => e.currentTarget.select()}
+                onChange={(e) => setSystemDraft(e.target.value)}
+                onBlur={() => {
+                  onRenameSystem(s.id, systemDraft)
+                  setRenamingSystem(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    onRenameSystem(s.id, systemDraft)
+                    setRenamingSystem(null)
+                  }
+                  if (e.key === 'Escape') setRenamingSystem(null)
+                }}
+              />
+            ) : (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={s.id === activeSystemId}
+                className={`system-chip${s.id === activeSystemId ? ' is-on' : ''}`}
+                title={s.id === activeSystemId ? 'Click to rename' : `Open ${s.name}`}
+                onClick={() => {
+                  if (s.id === activeSystemId) {
+                    setRenamingSystem(s.id)
+                    setSystemDraft(s.name)
+                  } else onSwitchSystem(s.id)
+                }}
+              >
+                {s.name}
+                <span className="system-chip__count">{s.count}</span>
+              </button>
+            ),
+          )}
+          <button type="button" className="system-chip system-chip--add" title="New star system" onClick={onAddSystem}>
+            + New
+          </button>
+        </div>
+        <FieldLabel htmlFor="system-star" tip="The star at the centre of this system.">
+          Star
+        </FieldLabel>
+        <PaletteSelect id="system-star" value={starKind} options={STAR_KINDS} onChange={onStarKindChange} />
+        {systems.length > 1 ? (
+          <button type="button" className="controls__btn" onClick={() => onDeleteSystem(activeSystemId)}>
+            Delete this system
+          </button>
+        ) : null}
+      </section>
+
       <section className="controls__block">
         <span className="controls__label">Cosmos</span>
         <p className="controls__hint">
@@ -412,6 +498,16 @@ export default function OrbitPalette({
                           ) : null}
                         </div>
                       ) : null}
+
+                      <button
+                        type="button"
+                        className="controls__btn"
+                        title="Keep this planet in the saved-planets row (bottom left)"
+                        disabled={isBodySaved(body)}
+                        onClick={() => onSaveBody(body.id)}
+                      >
+                        {isBodySaved(body) ? 'Saved' : 'Save planet'}
+                      </button>
                     </div>
                   ) : null}
                 </div>

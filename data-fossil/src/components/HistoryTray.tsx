@@ -9,6 +9,10 @@ type HistoryTrayProps = {
   formationMode?: boolean
   selectedId?: string | null
   disabled?: boolean
+  /** Stellar system: planets formed by collisions, shown as a row above the fossils. */
+  planets?: Array<{ id: string; label: string; thumb: string }>
+  onSelectPlanet?: (id: string) => void
+  onDeletePlanet?: (id: string) => void
 }
 
 export default function HistoryTray({
@@ -18,15 +22,51 @@ export default function HistoryTray({
   formationMode = false,
   selectedId = null,
   disabled = false,
+  planets = [],
+  onSelectPlanet,
+  onDeletePlanet,
 }: HistoryTrayProps) {
-  if (entries.length === 0) return null
+  if (entries.length === 0 && planets.length === 0) return null
 
   return (
     <div
       className={`history-tray${formationMode ? ' history-tray--formation' : ''}`}
       aria-label={formationMode ? 'Saved fossils for planet formation' : 'Saved fossils'}
     >
-      {formationMode ? (
+      {formationMode && planets.length > 0 ? (
+        <>
+          <p className="history-tray__caption">Saved planets</p>
+          <ul className="history-tray__list history-tray__list--planets">
+            {planets.map((p) => (
+              <li key={p.id} className="history-tray__cell">
+                <button
+                  type="button"
+                  className="history-tray__item history-tray__item--planet"
+                  title={`Add ${p.label} back to the system`}
+                  disabled={disabled}
+                  onClick={() => onSelectPlanet?.(p.id)}
+                >
+                  {p.thumb ? <img src={p.thumb} alt="" className="history-tray__thumb" /> : null}
+                  <span className="history-tray__digits">{p.label}</span>
+                </button>
+                <button
+                  type="button"
+                  className="history-tray__delete"
+                  aria-label={`Remove ${p.label} from saved planets`}
+                  title="Remove"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onDeletePlanet?.(p.id)
+                  }}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {formationMode && entries.length > 0 ? (
         <p className="history-tray__caption">Add to system</p>
       ) : null}
       <ul className="history-tray__list">

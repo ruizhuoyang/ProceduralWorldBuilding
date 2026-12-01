@@ -84,8 +84,6 @@ export type ControlsProps = {
   onGenerate: () => void
   onSave: () => void
   onExportStl: () => void
-  onClearHistory: () => void
-  historyCount: number
 }
 
 function hexOk(hex: string) {
@@ -148,8 +146,6 @@ export default function Controls({
   onGenerate,
   onSave,
   onExportStl,
-  onClearHistory,
-  historyCount,
 }: ControlsProps) {
   const colors = stoneColors.length > 0 ? stoneColors.map(hexOk) : ['#b0aaa2']
   const alts = normalizeColorAlts(colorAlts, colors.length)
@@ -740,15 +736,6 @@ export default function Controls({
             onClick={onExportStl}
           >
             Export STL
-          </button>
-          <button
-            type="button"
-            className="controls__btn"
-            title="Remove all saved fossils"
-            onClick={onClearHistory}
-            disabled={historyCount === 0}
-          >
-            Clear History
           </button>
         </div>
       </section>

@@ -835,3 +835,56 @@
   font-family: 'IBM Plex Mono', Consolas, monospace;
   color: var(--accent);
 }
+
+/* Star systems: one chip per system (active highlighted), plus "+ New". */
+.system-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.system-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.75rem;
+  padding: 0 0.6rem;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.system-chip:hover {
+  color: var(--text);
+  border-color: var(--accent-line);
+}
+
+.system-chip.is-on {
+  color: var(--accent-hot);
+  background: var(--accent-fill-hot);
+  border-color: var(--accent-line);
+}
+
+.system-chip__count {
+  font-family: 'IBM Plex Mono', Consolas, monospace;
+  font-size: 0.6rem;
+  opacity: 0.75;
+}
+
+.system-chip--add {
+  border-style: dashed;
+}
+
+.system-chip--edit {
+  width: 9rem;
+  color: var(--text);
+  outline: none;
+  border-color: var(--accent);
+  cursor: text;
+}

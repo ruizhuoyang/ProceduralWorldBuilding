@@ -17,7 +17,6 @@ import {
 } from './lib/debugLayers'
 import { sanitizeDigits } from './lib/hashDigits'
 import {
-  clearHistoryStorage,
   HISTORY_MAX,
   loadHistory,
   makeHistoryId,
@@ -63,11 +62,40 @@ import {
 import { computeEncounterOrbit } from './lib/encounterOrbit'
 import {
   createSystemBodyFromEntry,
+  makeBodyId,
   mergeSystemBodies,
+  nextPlanetName,
   type BodyCollision,
   type SystemBody,
 } from './lib/systemBodies'
+import {
+  loadSavedPlanets,
+  planetSignature,
+  renderPlanetThumb,
+  SAVED_PLANETS_MAX,
+  saveSavedPlanets,
+  type SavedPlanet,
+} from './lib/planetLibrary'
+import { STAR_KINDS, type StarKind } from './lib/solarSystem'
 import './App.css'
+
+/** A spot for a new star system: spread around the first one, never too close to another. */
+function scatterSystemPos(taken: [number, number, number][]): [number, number, number] {
+  let best: [number, number, number] = [26, 0, 0]
+  let bestGap = -1
+  for (let k = 0; k < 24; k++) {
+    const a = Math.random() * Math.PI * 2
+    const r = 20 + Math.random() * 16
+    const p: [number, number, number] = [Math.cos(a) * r, (Math.random() - 0.5) * 9, Math.sin(a) * r]
+    const gap = Math.min(...taken.map((t) => Math.hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2])))
+    if (gap > 16) return p
+    if (gap > bestGap) {
+      bestGap = gap
+      best = p
+    }
+  }
+  return best
+}
 
 export default function App() {
   const canvasRef = useRef<FossilCanvasHandle>(null)
@@ -107,9 +135,39 @@ export default function App() {
   const [showMapping, setShowMapping] = useState(false)
   const [viewportMode, setViewportMode] = useState<ViewportMode>('view')
   const [orbitSystem, setOrbitSystem] = useState(false)
+  /** Top bar: the stone cracks into plates, then shatters (off pulls it back together). */
+  const [cracks, setCracks] = useState(false)
   const [interiorView, setInteriorView] = useState(false)
   const [surfaceView, setSurfaceView] = useState(false)
   const [systemBodies, setSystemBodies] = useState<SystemBody[]>([])
+  /** Planets formed by collisions, kept in their own tray row (persists in this browser). */
+  const [savedPlanets, setSavedPlanets] = useState<SavedPlanet[]>(() => loadSavedPlanets())
+  useEffect(() => {
+    saveSavedPlanets(savedPlanets)
+  }, [savedPlanets])
+  /** Save a system body to the planet tray row (Save button on its card). Saving the same body
+   *  again replaces its entry with the current state. */
+  const handleSaveBody = (id: string) => {
+    const body = systemBodies.find((b) => b.id === id)
+    if (!body) return
+    const snapshot: SystemBody = JSON.parse(JSON.stringify(body)) as SystemBody
+    const sig = planetSignature(snapshot)
+    void renderPlanetThumb(snapshot.planet).then((thumb) => {
+      setSavedPlanets((prev) => {
+        const entry: SavedPlanet = {
+          id: snapshot.id,
+          signature: sig,
+          label: snapshot.label,
+          thumb,
+          savedAt: Date.now(),
+          body: snapshot,
+        }
+        const rest = prev.filter((p) => p.id !== snapshot.id)
+        return [...rest, entry].slice(-SAVED_PLANETS_MAX)
+      })
+    })
+  }
+  const savedSignatures = new Set(savedPlanets.map((p) => p.signature))
   const [selectedBodyId, setSelectedBodyId] = useState<string | null>(null)
   /** First body chosen for Collide with… — waiting for a scene/list target click. */
   const [collideSelectMoverId, setCollideSelectMoverId] = useState<string | null>(null)
@@ -118,6 +176,88 @@ export default function App() {
     null,
   )
   const [orbitSettings, setOrbitSettings] = useState<OrbitSystemSettings>(DEFAULT_ORBIT_SYSTEM)
+
+  // ── Several star systems. The active one's bodies live in systemBodies; the others are
+  // parked here and swapped in when you switch. Each system has its own star class.
+  // `pos` is where the system sits in the galaxy; the active one is drawn at the origin and
+  // the others relative to it, scattered rather than stacked on one spot.
+  type StarSystem = { id: string; name: string; star: StarKind; bodies: SystemBody[]; pos: [number, number, number] }
+  const [systems, setSystems] = useState<StarSystem[]>(() => [
+    { id: 'sys-1', name: 'System 1', star: 'yellow', bodies: [], pos: [0, 0, 0] },
+  ])
+  const [activeSystemId, setActiveSystemId] = useState('sys-1')
+  const activeSystem = systems.find((s) => s.id === activeSystemId) ?? systems[0]!
+  const resetChase = () => {
+    canvasRef.current?.cancelAccretion()
+    setCollideSelectMoverId(null)
+    setApproachPair(null)
+    setSelectedBodyId(null)
+  }
+  const switchSystem = (id: string) => {
+    if (id === activeSystemId) return
+    const target = systems.find((s) => s.id === id)
+    if (!target) return
+    resetChase()
+    setSystems((prev) => prev.map((s) => (s.id === activeSystemId ? { ...s, bodies: systemBodies } : s)))
+    setSystemBodies(target.bodies)
+    setActiveSystemId(id)
+  }
+  const addSystem = () => {
+    let n = systems.length + 1
+    while (systems.some((s) => s.name === `System ${n}`)) n += 1
+    const kinds = STAR_KINDS.map((k) => k.value)
+    const created: StarSystem = {
+      id: `sys-${Date.now().toString(36)}`,
+      name: `System ${n}`,
+      star: kinds[systems.length % kinds.length]!,
+      bodies: [],
+      pos: scatterSystemPos(systems.map((s) => s.pos)),
+    }
+    // Add it where it lives in the galaxy, then fly over (the switch happens on arrival).
+    setSystems((prev) => [...prev, created])
+    setPendingFly(created.id)
+  }
+  const renameSystem = (id: string, name: string) => {
+    const clean = name.trim().slice(0, 28)
+    if (!clean) return
+    setSystems((prev) => prev.map((s) => (s.id === id ? { ...s, name: clean } : s)))
+  }
+  const deleteSystem = (id: string) => {
+    if (systems.length <= 1) return
+    const rest = systems.filter((s) => s.id !== id)
+    if (id === activeSystemId) {
+      const next = rest[0]!
+      resetChase()
+      setSystemBodies(next.bodies)
+      setActiveSystemId(next.id)
+    }
+    setSystems(rest)
+  }
+  const otherSystems = useMemo(() => {
+    const here = activeSystem.pos
+    return systems
+      .filter((s) => s.id !== activeSystem.id)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        star: s.star,
+        offset: [s.pos[0] - here[0], s.pos[1] - here[1], s.pos[2] - here[2]] as [number, number, number],
+      }))
+  }, [systems, activeSystem])
+  /** Chip click: fly the camera there (it switches on arrival); switch at once outside the system view. */
+  const goToSystem = (id: string) => {
+    if (id === activeSystemId) return
+    if (!canvasRef.current?.flyToSystem(id)) switchSystem(id)
+  }
+  const [pendingFly, setPendingFly] = useState<string | null>(null)
+  useEffect(() => {
+    if (!pendingFly || !otherSystems.some((s) => s.id === pendingFly)) return
+    if (!canvasRef.current?.flyToSystem(pendingFly)) switchSystem(pendingFly)
+    setPendingFly(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingFly, otherSystems])
+  const setSystemStar = (star: StarKind) =>
+    setSystems((prev) => prev.map((s) => (s.id === activeSystemId ? { ...s, star } : s)))
   // Stellar-system palette can fold away to leave the scene clear.
   const [orbitPaletteCollapsed, setOrbitPaletteCollapsed] = useState(false)
   const [seed, setSeed] = useState(0)
@@ -316,11 +456,6 @@ export default function App() {
     canvasRef.current?.exportSTL(name)
   }
 
-  const handleClearHistory = () => {
-    clearHistoryStorage()
-    setHistory([])
-  }
-
   const handleDeleteHistory = (id: string) => {
     setHistory((prev) => {
       const next = prev.filter((e) => e.id !== id)
@@ -362,6 +497,33 @@ export default function App() {
         typeof livePhases[body.id] === 'number' ? { ...body, phase: livePhases[body.id]! } : body,
       )
       const body = createSystemBodyFromEntry(entry, synced, orbitSettings)
+      setSelectedBodyId(body.id)
+      return [...synced, body]
+    })
+    if (!orbitSystem) {
+      setInteriorView(false)
+      setSurfaceView(false)
+      setOrbitSystem(true)
+    }
+  }
+
+  /** Drop a saved planet back into the system as a new body. */
+  const handleAddSavedPlanet = (saved: SavedPlanet) => {
+    const livePhases = canvasRef.current?.getSolarPhases() ?? {}
+    setSystemBodies((prev) => {
+      const synced = prev.map((body) =>
+        typeof livePhases[body.id] === 'number' ? { ...body, phase: livePhases[body.id]! } : body,
+      )
+      const copy = JSON.parse(JSON.stringify(saved.body)) as SystemBody
+      const labelTaken = synced.some((b) => b.label === copy.label)
+      const body: SystemBody = {
+        ...copy,
+        id: makeBodyId(),
+        label: labelTaken ? nextPlanetName(synced) : copy.label,
+        // A fresh track so it does not start inside another planet.
+        orbit: { ...copy.orbit, distance: null },
+        phase: Math.random() * Math.PI * 2,
+      }
       setSelectedBodyId(body.id)
       return [...synced, body]
     })
@@ -549,6 +711,8 @@ export default function App() {
             onWireframeChange={setWireframe}
             showMapping={showMapping}
             onShowMappingChange={setShowMapping}
+            cracks={cracks}
+            onCracksChange={setCracks}
             particlesVisible={atmosphere.visible}
             onParticlesVisibleChange={(visible) => handleAtmosphereChange({ visible })}
             spinning={spinning}
@@ -581,10 +745,10 @@ export default function App() {
                   orbitPaletteCollapsed ? '' : ' app__mode-btn--panel-on'
                 }`}
                 aria-pressed={!orbitPaletteCollapsed}
-                title={orbitPaletteCollapsed ? 'Show orbit palette' : 'Hide orbit palette'}
+                title={orbitPaletteCollapsed ? 'Show star systems' : 'Hide star systems'}
                 onClick={() => setOrbitPaletteCollapsed((v) => !v)}
               >
-                Orbit
+                Systems
               </button>
             ) : null}
           </div>
@@ -606,6 +770,11 @@ export default function App() {
           surfaceBody={focusSystemBody}
           memoryNote={draftMemoryNote}
           spin={spinning}
+          cracks={cracks}
+          starKind={activeSystem.star}
+          otherSystems={otherSystems}
+          systemPos={activeSystem.pos}
+          onSwitchSystem={switchSystem}
           historyEntries={history}
           orbitSettings={orbitSettings}
           collideSelectMoverId={collideSelectMoverId}
@@ -816,6 +985,12 @@ export default function App() {
             onDelete={handleDeleteHistory}
             formationMode={orbitSystem}
             selectedId={null}
+            planets={orbitSystem ? savedPlanets : []}
+            onSelectPlanet={(id) => {
+              const sp = savedPlanets.find((p) => p.id === id)
+              if (sp) handleAddSavedPlanet(sp)
+            }}
+            onDeletePlanet={(id) => setSavedPlanets((prev) => prev.filter((p) => p.id !== id))}
           />
         )}
       </main>
@@ -864,8 +1039,6 @@ export default function App() {
           onGenerate={handleGenerate}
           onSave={handleSave}
           onExportStl={handleExportStl}
-          onClearHistory={handleClearHistory}
-          historyCount={history.length}
         />
       )}
 
@@ -896,6 +1069,20 @@ export default function App() {
           }}
           onRemoveBody={handleRemoveBody}
           onRenameBody={handleRenameBody}
+          onSaveBody={handleSaveBody}
+          isBodySaved={(body) => savedSignatures.has(planetSignature(body))}
+          systems={systems.map((s) => ({
+            id: s.id,
+            name: s.name,
+            count: s.id === activeSystemId ? systemBodies.length : s.bodies.length,
+          }))}
+          activeSystemId={activeSystemId}
+          onSwitchSystem={goToSystem}
+          onAddSystem={addSystem}
+          onRenameSystem={renameSystem}
+          onDeleteSystem={deleteSystem}
+          starKind={activeSystem.star}
+          onStarKindChange={setSystemStar}
           collapsed={orbitPaletteCollapsed}
           onToggleCollapse={() => setOrbitPaletteCollapsed((v) => !v)}
         />

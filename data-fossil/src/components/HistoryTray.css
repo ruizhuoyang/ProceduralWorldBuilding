@@ -105,3 +105,12 @@
   background: var(--danger);
   border-color: var(--danger);
 }
+
+/* Formed planets sit in their own row above the fossils. */
+.history-tray__list--planets {
+  margin-bottom: 0.7rem;
+}
+
+.history-tray__item--planet .history-tray__digits {
+  color: var(--accent-hot);
+}

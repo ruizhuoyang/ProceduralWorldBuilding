@@ -8,11 +8,8 @@ import { applyStoneNoiseParams, enableStoneNoiseMaterial, type StoneScarParams }
 import { mergeSystemBodies, type BodyCollision, type SystemBody } from './systemBodies'
 import type { PlanetBody, SolarSystem } from './solarSystem'
 import { orbitRadiusAt, planetDisplayScale } from './orbit'
-import {
-  setCollisionAbsorbTarget,
-  spawnCollisionDebris,
-  type FxParticleSystem,
-} from './fxParticles'
+import { setCollisionAbsorbTarget, type FxParticleSystem } from './fxParticles'
+import { createImpactSplash, type ImpactSplash } from './impactSplash'
 
 export const ACCRETION_DURATION = 1.7
 
@@ -45,6 +42,8 @@ export type AccretionAnim = {
   survivorScarBase: StoneScarParams[]
   newScar: PlanetScar
   scarFinalRadius: number
+  /** Meteor-impact splash (world space); the caller adds it to the scene and steps it. */
+  splash: ImpactSplash | null
   survivorLook: {
     colors: string[]
     colorAlts: number[]
@@ -152,23 +151,18 @@ export function startAccretionAnim(
   flash.position.copy(_mid)
   flashLight.position.copy(_mid)
 
-  // Dual-stream debris (return arc + scatter) in the shared FX system.
-  if (fx) {
-    _impactDir.set(...collision.direction)
-    if (_impactDir.lengthSq() < 1e-8) _impactDir.subVectors(_orbitA, _orbitB)
-    if (_impactDir.lengthSq() < 1e-8) _impactDir.set(1, 0.1, 0)
-    // Direction is stored as flight toward the planet; convert to world via survivor pivot.
-    survivor.holder.updateWorldMatrix(true, false)
-    _impactDir.transformDirection(survivor.holder.matrixWorld)
-    spawnCollisionDebris(fx, {
-      origin: _mid.clone(),
-      color: collision.color || '#c4b49a',
-      impactDir: _impactDir,
-      absorbTarget: _orbitA.clone(),
-      absorbObject: survivor.holder,
-      absorbRadius: survivor.collisionRadius,
-    })
-  }
+  // Meteor impact: flash, fireball, sparks, thrown crust (replaces the old debris swirl).
+  // The impact site is on the survivor's surface, facing the incoming body.
+  void fx
+  void _impactDir
+  const survivorR = survivor.collisionRadius / 1.45
+  const toward = _orbitB.clone().sub(_orbitA)
+  if (toward.lengthSq() < 1e-8) toward.set(1, 0, 0)
+  const contact = _orbitA.clone().addScaledVector(toward.normalize(), survivorR)
+  const splash = createImpactSplash(contact, _orbitA.clone(), survivorR, survivorLook.colors[0] ?? '#8a7a68')
+  // The splash carries its own flash and light.
+  flash.visible = false
+  flashLight.visible = false
 
   const previewMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -235,6 +229,7 @@ export function startAccretionAnim(
     survivorScarBase,
     newScar,
     scarFinalRadius,
+    splash,
     survivorLook,
   }
 }
