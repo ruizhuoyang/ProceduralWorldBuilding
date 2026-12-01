@@ -215,7 +215,7 @@ export function buildFossilGeometry(
     out[i * 3 + 1] = dy
     out[i * 3 + 2] = dz
 
-    // Spherical UV from undeformed direction (matches createStoneTextures sampling)
+    // Spherical UV from the undeformed direction
     const u = (Math.atan2(dz, dx) / (Math.PI * 2) + 1) % 1
     const v = Math.acos(Math.min(1, Math.max(-1, dy))) / Math.PI
     uvs[i * 2] = u
@@ -250,7 +250,8 @@ export function buildFossilGeometry(
   return { geometry: base, seed, regions, radiusMin: rMin, radiusMax: rMax }
 }
 
-/** Compare two builds for determinism tests (same params → identical positions). */
+/** Compare two builds for determinism tests (same params → identical positions).
+ *  Used by scripts/selfcheck.mjs. */
 export function geometryPositionsEqual(a: THREE.BufferGeometry, b: THREE.BufferGeometry): boolean {
   const pa = a.attributes.position
   const pb = b.attributes.position
@@ -263,3 +264,4 @@ export function geometryPositionsEqual(a: THREE.BufferGeometry, b: THREE.BufferG
   }
   return true
 }
+

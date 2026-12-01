@@ -73,25 +73,6 @@ export type ViewportMode = 'view' | 'edit'
 
 export const STONE_COLOR_MAX = 6
 
-/** Ready-made palettes — single or multi. */
-export const STONE_PALETTE_PRESETS = [
-  { id: 'ash', label: 'Ash', colors: ['#b0aaa2'] },
-  { id: 'slate', label: 'Slate', colors: ['#8e9398'] },
-  { id: 'sand', label: 'Sand', colors: ['#c4b49a'] },
-  { id: 'ash-slate', label: 'Ash + Slate', colors: ['#b0aaa2', '#8e9398'] },
-  { id: 'sand-ochre', label: 'Sand + Ochre', colors: ['#c4b49a', '#c49a5a'] },
-  {
-    id: 'tri-stone',
-    label: 'Tri-stone',
-    colors: ['#b0aaa2', '#8e9398', '#c4b49a'],
-  },
-  {
-    id: 'mineral',
-    label: 'Mineral',
-    colors: ['#6a6762', '#b0aaa2', '#c49a5a', '#8e9398'],
-  },
-] as const
-
 export const DEFAULT_FOSSIL_PARAMS: FossilParams = {
   digits: '1208',
   noiseStrength: 0.28,
@@ -187,8 +168,6 @@ export type DigitRegion = {
   center: [number, number, number]
   bumpStrength: number
 }
-
-export const ALGORITHM_VERSION = 7
 
 /** Icosphere frequency — one step ≈ a small density change, not a 4× jump. */
 export const MESH_RESOLUTION_MIN = 8

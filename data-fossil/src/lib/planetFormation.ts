@@ -9,11 +9,8 @@ import {
   scarTangentBasis,
 } from './fossilImprint'
 import { normalizeMemoryNote, type FossilHistoryEntry } from './history'
-import { defaultPlanetOrbit } from './orbit'
 import {
-  DEFAULT_ATMOSPHERE,
   DEFAULT_FOSSIL_PARAMS,
-  DEFAULT_LIGHTING,
   MESH_RESOLUTION_PLANET_MAX,
   normalizeAtmosphere,
   normalizeColorAlts,
@@ -27,7 +24,6 @@ import {
 } from './types'
 
 export const PLANET_SCAR_MAX = 8
-export const FORMED_PLANET_ID = 'formed-planet'
 
 export type PlanetScarKind = 'native' | 'impact'
 
@@ -243,15 +239,6 @@ export type FormedPlanetBuild = {
   scars: PlanetScar[]
   meanRadius: number
 }
-
-export type AimAngles = {
-  /** 0–360°, yaw around Y. */
-  azimuth: number
-  /** −75…75°, pitch from horizon. */
-  elevation: number
-}
-
-export const DEFAULT_AIM: AimAngles = { azimuth: 35, elevation: 18 }
 
 function clamp(n: number, lo: number, hi: number) {
   return Math.min(hi, Math.max(lo, n))
@@ -541,84 +528,4 @@ export function buildFormedPlanetGeometry(
   }
 }
 
-/** Unit incidence direction from aim angles (points toward planet origin). */
-export function aimToDirection(aim: AimAngles, out = new THREE.Vector3()): THREE.Vector3 {
-  const az = (aim.azimuth * Math.PI) / 180
-  const el = (aim.elevation * Math.PI) / 180
-  const cosEl = Math.cos(el)
-  // Flight direction toward the origin from the spawn side.
-  out.set(-Math.cos(az) * cosEl, -Math.sin(el), -Math.sin(az) * cosEl)
-  return out.normalize()
-}
 
-/** Spawn point opposite the flight direction. */
-export function aimSpawnPoint(
-  aim: AimAngles,
-  meanRadius: number,
-  out = new THREE.Vector3(),
-): THREE.Vector3 {
-  const dir = aimToDirection(aim)
-  const dist = Math.max(2.6, meanRadius + 1.85)
-  return out.copy(dir).multiplyScalar(-dist)
-}
-
-export function previewTrajectoryPoints(
-  aim: AimAngles,
-  meanRadius: number,
-  samples = 18,
-): THREE.Vector3[] {
-  const start = aimSpawnPoint(aim, meanRadius)
-  const dir = aimToDirection(aim)
-  // Approximate hit on a sphere of meanRadius.
-  const hitDist = start.length() - meanRadius * 0.92
-  const pts: THREE.Vector3[] = []
-  for (let i = 0; i <= samples; i++) {
-    const t = i / samples
-    pts.push(start.clone().addScaledVector(dir, hitDist * t))
-  }
-  return pts
-}
-
-export function formedPlanetAsHistoryEntry(planet: FormedPlanetState): FossilHistoryEntry {
-  return {
-    id: FORMED_PLANET_ID,
-    digits: planet.digits,
-    memoryNote: '',
-    seed: planet.seed,
-    thumb: '',
-    createdAt: Date.now(),
-    params: {
-      noiseStrength: planet.params.noiseStrength,
-      noiseScale: planet.params.noiseScale,
-      digitStrength: planet.params.digitStrength,
-      stoneColors: planet.params.stoneColors,
-      colorAlts: planet.params.colorAlts,
-      normalStrength: planet.params.normalStrength,
-      heightBlend: planet.params.heightBlend,
-      detail: planet.params.detail,
-      fbmOctaves: planet.params.fbmOctaves,
-      landformLayers: planet.params.landformLayers,
-      surface: normalizeSurface(planet.params.surface),
-    },
-    lighting: planet.lighting ?? { ...DEFAULT_LIGHTING },
-    atmosphere: planet.atmosphere ?? { ...DEFAULT_ATMOSPHERE },
-    orbit: {
-      ...defaultPlanetOrbit(planet.digits),
-      size: clamp(0.28 + planet.scars.length * 0.04, 0.2, 0.72),
-      distance: 3.4,
-    },
-  }
-}
-
-export function formationSignature(planet: FormedPlanetState | null): string {
-  if (!planet) return ''
-  const scarKey = planet.scars
-    .map((s) => {
-      const profile = normalizeImprintProfile(s.imprintProfile)
-        .map((n) => n.toFixed(2))
-        .join('.')
-      return `${s.fossilId}:${s.color}:${s.localPoint.map((n) => n.toFixed(3)).join(',')}:${s.direction.map((n) => n.toFixed(3)).join(',')}:${profile}`
-    })
-    .join('|')
-  return `${planet.baseId}|${planet.seed}|${scarKey}`
-}

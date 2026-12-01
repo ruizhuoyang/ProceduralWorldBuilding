@@ -36,22 +36,6 @@ export function buildIcePlates(seed: number, count = ICE_PLATE_COUNT): Array<[nu
   return out
 }
 
-/** Angular distance to the nearest plate boundary (F2 − F1 on the unit sphere), radians. */
-export function plateGap(dx: number, dy: number, dz: number, plates: Array<[number, number, number]>): number {
-  let d1 = -2
-  let d2 = -2
-  for (const p of plates) {
-    const d = dx * p[0] + dy * p[1] + dz * p[2]
-    if (d > d1) {
-      d2 = d1
-      d1 = d
-    } else if (d > d2) {
-      d2 = d
-    }
-  }
-  return Math.acos(Math.max(-1, Math.min(1, d2))) - Math.acos(Math.max(-1, Math.min(1, d1)))
-}
-
 /** Radial relief from cracks, pressure ridges and penitente spikes at one unit direction. */
 export function createIceRelief(seed: number) {
   const ridgeFbm = createFbm3D((seed ^ 0x9e3779b9) >>> 0 || 1, 5, 0.5)

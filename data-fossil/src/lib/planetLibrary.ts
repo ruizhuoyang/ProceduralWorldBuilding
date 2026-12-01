@@ -2,7 +2,7 @@
 // Each entry stores the whole system body (planet state + orbit) and a rendered thumbnail, so a
 // formed planet can be dropped back into the system later.
 import * as THREE from 'three'
-import { buildFormedPlanetGeometry, isImpactScar, type FormedPlanetState } from './planetFormation'
+import { buildFormedPlanetGeometry, type FormedPlanetState } from './planetFormation'
 import { applyStoneNoiseParams, enableStoneNoiseMaterial } from './stoneNoiseMaterial'
 import { createStoneMaterial } from './surfaceMaterial'
 import type { SystemBody } from './systemBodies'
@@ -19,11 +19,6 @@ export type SavedPlanet = {
 
 const KEY = 'data-fossil-planets-v1'
 export const SAVED_PLANETS_MAX = 12
-
-/** A body counts as a formed planet once it has taken at least one impact. */
-export function isFormedPlanet(body: SystemBody): boolean {
-  return body.planet.scars.some(isImpactScar)
-}
 
 export function planetSignature(body: SystemBody): string {
   return `${body.id}|${body.planet.scars.length}|${body.label}`
