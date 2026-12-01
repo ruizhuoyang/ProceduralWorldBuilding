@@ -19,6 +19,10 @@ export type HeatmapChannel = 'off' | 'dominant' | 'digit' | 'fbm' | 'landform' |
 
 export type DebugSettings = {
   heatmap: HeatmapChannel
+  /** Overlay: the rules and parameters that generated the stone (digits → seed → field). */
+  rules: boolean
+  /** Draw the generator's structures on the stone: digit centres, landform sites, Voronoi cells. */
+  structure: boolean
   collisionRadii: boolean
   eventLog: boolean
   perfOverlay: boolean
@@ -26,6 +30,8 @@ export type DebugSettings = {
 
 export const DEFAULT_DEBUG: DebugSettings = {
   heatmap: 'off',
+  rules: false,
+  structure: false,
   collisionRadii: false,
   eventLog: false,
   perfOverlay: false,
@@ -46,7 +52,7 @@ export const TERM_KEYS: TermKey[] = ['digit', 'fbm', 'landform', 'grain']
 export const TERM_INFO: Record<TermKey, { label: string; color: string; formula: string }> = {
   digit: { label: 'Digit bumps', color: '#e0a050', formula: '(d/9)·digitStrength · falloff(angle)' },
   fbm: { label: 'fBm noise', color: '#4fb3bf', formula: 'fbm(dir·scale, octaves)·noiseStrength' },
-  landform: { label: 'Landforms', color: '#c46fd0', formula: 'Σ volcano / basin / cave sites' },
+  landform: { label: 'Landforms', color: '#c46fd0', formula: 'Σ volcano / basin / cave / ridge sites' },
   grain: { label: 'Surface grain', color: '#bfc4c9', formula: 'fbm3(dir·scale·6.5)·0.04·grain' },
 }
 

@@ -71,6 +71,7 @@ import {
   type DistantSystems,
 } from '../lib/distantSystems'
 import { createShatter, disposeShatter, stepShatter, type Shatter } from '../lib/shatter'
+import { createStructureViz, disposeStructureViz, structureKey, type StructureViz } from '../lib/structureViz'
 import { buildRiftCentres } from '../lib/cracks'
 import { createSpaceDust, disposeSpaceDust, stepSpaceDust, type SpaceDust } from '../lib/spaceDust'
 import {
@@ -297,6 +298,8 @@ type SceneBag = {
   /** Top-bar Cracks: seconds since the stone started cracking, and its shattered pieces. */
   crackClock: number
   shatter: Shatter | null
+  /** Debug: the generator's structures drawn on the stone. */
+  structure: StructureViz | null
   /** Show Mapping: framed close-ups of each digit region with leader lines. */
   mapCallouts: MappingCallouts | null
   mapRegions: DigitRegion[]
@@ -655,6 +658,28 @@ function stepSystemFly(bag: SceneBag, dt: number, onSwitch: (id: string) => void
     onSwitch(f.switchTo)
   }
   bag.controls.update()
+}
+
+/** Debug Structure layer: (re)build when the generator inputs change; studio stone only. */
+function syncStructureViz(bag: SceneBag, on: boolean, params: FossilParams, cracks: boolean) {
+  const studio = !bag.orbitSystem && !bag.surfaceView && !bag.interiorView
+  if (!on || !studio) {
+    if (bag.structure) {
+      disposeStructureViz(bag.structure)
+      bag.structure = null
+    }
+    return
+  }
+  const key = structureKey(params, cracks)
+  if (bag.structure?.key !== key) {
+    disposeStructureViz(bag.structure)
+    bag.structure = createStructureViz(params, cracks)
+    bag.rock.add(bag.structure.group)
+  }
+  // Markings belong to the whole stone: hide them while it is in pieces.
+  const show = !bag.shatter
+  bag.structure.group.visible = show
+  for (const l of bag.structure.labels) l.visible = show
 }
 
 /** Seconds the stone stays cracked (after the ~2.6 s crack-open) before it breaks apart. */
@@ -2178,6 +2203,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       pendingRecenter: null,
       crackClock: 0,
       shatter: null,
+      structure: null,
       mapCallouts: null,
       mapRegions: [],
       anatomy: null,
@@ -2470,6 +2496,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       setStoneTime(bag.material, tNow)
       stepStoneCracks(bag.material, dt)
       syncShatter(bag, dt, cracksRef.current)
+      syncStructureViz(bag, debugRef.current.structure, paramsRef.current, cracksRef.current)
       if (bag.solar) for (const planet of bag.solar.planets) setStoneTime(planet.material, tNow)
       // Studio helpers: Edit only; WORLD toggles the grid, AXES the planet's axes.
       syncWorldHelpers(
@@ -2854,6 +2881,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       disposeDistantSystems(bag.distant)
       disposeShatter(bag.shatter)
       bag.shatter = null
+      disposeStructureViz(bag.structure)
+      bag.structure = null
       disposeMappingCallouts(bag.mapCallouts)
       bag.mapCallouts = null
       disposePlanetAnatomy(bag.anatomy)

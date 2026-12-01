@@ -8,6 +8,7 @@ import OrbitPalette from './components/OrbitPalette'
 import MemoryCard from './components/MemoryCard'
 import ViewportToolbar from './components/ViewportToolbar'
 import DebugPanel from './components/DebugPanel'
+import RulesOverlay from './components/RulesOverlay'
 import {
   DEFAULT_DEBUG,
   type DebugEvent,
@@ -833,6 +834,10 @@ export default function App() {
             system={orbitSystem && isView}
             onClose={() => setDebugOpen(false)}
           />
+        ) : null}
+
+        {debug.rules && !(orbitSystem && isView) ? (
+          <RulesOverlay params={params} cracks={cracks} edit={isEdit} />
         ) : null}
 
         {surfaceView && surfaceMemory ? (
