@@ -13,8 +13,9 @@ import {
   surfaceRefraction,
   type SurfaceMaterial,
 } from './surfaceMaterial'
+import { buildPlateCentres, buildRiftCentres, PLATE_MAX, RIFT_MAX } from './cracks'
 
-const CACHE_KEY = 'data-fossil-stone-noise-v16-perm'
+const CACHE_KEY = 'data-fossil-stone-noise-v19-rifts'
 const PROFILE_FLOATS = PLANET_SCAR_MAX * IMPRINT_PROFILE_SAMPLES
 
 export type StoneScarParams = {
@@ -64,6 +65,15 @@ type StoneUniforms = {
   uTime: { value: number }
   /** 1 = liquid surface sloshes; 0 = held still (surface walk, so the ground matches the raycast). */
   uSlosh: { value: number }
+  /** 0..1: how far the networks have grown out from their centres. */
+  uCrackGrow: { value: number }
+  /** 0 off · 1 cracked (rifts + plates). */
+  uCrackMode: { value: number }
+  uCrackOrigin: { value: THREE.Vector3 }
+  uRiftPts: { value: THREE.Vector3[] }
+  uRiftCount: { value: number }
+  uPlatePts: { value: THREE.Vector3[] }
+  uPlateCount: { value: number }
 }
 
 function hexToVec3(hex: string): THREE.Vector3 {
@@ -128,6 +138,13 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
     uBands: { value: 0 },
     uTime: { value: 0 },
     uSlosh: { value: 1 },
+    uCrackGrow: { value: 1 },
+    uCrackMode: { value: 0 },
+    uCrackOrigin: { value: new THREE.Vector3(0, 1, 0) },
+    uRiftPts: { value: Array.from({ length: RIFT_MAX }, () => new THREE.Vector3(0, 1, 0)) },
+    uRiftCount: { value: 0 },
+    uPlatePts: { value: Array.from({ length: PLATE_MAX }, () => new THREE.Vector3(0, 1, 0)) },
+    uPlateCount: { value: 0 },
   }
   material.userData.stoneUniforms = uniforms
 
@@ -160,6 +177,13 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
     shader.uniforms.uBands = uniforms.uBands
     shader.uniforms.uTime = uniforms.uTime
     shader.uniforms.uSlosh = uniforms.uSlosh
+    shader.uniforms.uCrackGrow = uniforms.uCrackGrow
+    shader.uniforms.uCrackMode = uniforms.uCrackMode
+    shader.uniforms.uRiftPts = uniforms.uRiftPts
+    shader.uniforms.uRiftCount = uniforms.uRiftCount
+    shader.uniforms.uCrackOrigin = uniforms.uCrackOrigin
+    shader.uniforms.uPlatePts = uniforms.uPlatePts
+    shader.uniforms.uPlateCount = uniforms.uPlateCount
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -234,6 +258,13 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
         uniform float uBands;
         uniform float uTime;
         uniform mat3 normalMatrix;
+        uniform float uCrackGrow;
+        uniform int uCrackMode;
+        uniform vec3 uCrackOrigin;
+        uniform vec3 uRiftPts[${RIFT_MAX}];
+        uniform int uRiftCount;
+        uniform vec3 uPlatePts[${PLATE_MAX}];
+        uniform int uPlateCount;
 
         // Shader permutations: each surface class compiles only its own branch.
         #ifndef STONE_KIND
@@ -627,6 +658,79 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
         float stoneMetal = 1.0;
         float stoneGrainMul = 1.0;
         vec3 stoneColor = stoneAlbedo(vObjectPos, stoneRoughness, stoneMetal, stoneGrainMul);
+        vec3 crackEmit = vec3(0.0);
+        #if STONE_KIND != KIND_GAS && STONE_KIND != KIND_LIQUID
+          if (uCrackMode > 0) {
+            vec3 cq = normalize(vObjectPos);
+            // Jagged, broken edges: fine jitter for the rough lip, a coarser one so long
+            // borders kink like snapped crust instead of running ruler-straight.
+            vec3 jn = vec3(noise3(cq * 140.0), noise3(cq * 140.0 + 17.3), noise3(cq * 140.0 + 41.9)) - 0.5;
+            vec3 jm = vec3(noise3(cq * 34.0 + 5.1), noise3(cq * 34.0 + 13.9), noise3(cq * 34.0 + 27.7)) - 0.5;
+            vec3 pq = normalize(cq + jn * 0.01 + jm * 0.025);
+            // Voronoi edge distance at two scales: F2 - F1 is 0 exactly on a border.
+            float r1 = 1e3; float r2 = 1e3;
+            for (int i = 0; i < ${RIFT_MAX}; i++) {
+              if (i >= uRiftCount) break;
+              float d = length(pq - uRiftPts[i]);
+              if (d < r1) { r2 = r1; r1 = d; } else if (d < r2) { r2 = d; }
+            }
+            float p1 = 1e3; float p2 = 1e3;
+            for (int i = 0; i < ${PLATE_MAX}; i++) {
+              if (i >= uPlateCount) break;
+              float d = length(pq - uPlatePts[i]);
+              if (d < p1) { p2 = p1; p1 = d; } else if (d < p2) { p2 = d; }
+            }
+            // The cracks open as a front sweeping out from the first impact point; rifts lead,
+            // the small plate cracks follow just behind.
+            float front = acos(clamp(dot(cq, uCrackOrigin), -1.0, 1.0));
+            float openR = clamp((uCrackGrow * 3.6 - front) / 0.4, 0.0, 1.0);
+            // Rifts: wide and uneven (they gape in places, pinch in others).
+            float riftHalf = 0.034 * (0.55 + 0.9 * noise3(cq * 5.0 + 2.3));
+            float rx = (r2 - r1) / max(riftHalf * openR, 1e-4) + (1.0 - openR) * 2.0;
+            // Fine cracks: not a closed net. They branch off the rifts and run part-way across
+            // the plates, thinning to a point where the crust held: only some plate borders
+            // crack, mostly near a rift, and each crack tapers out instead of joining up.
+            float riftDist = r2 - r1;
+            float nearRift = exp(-riftDist / 0.16);
+            float spread = noise3(cq * 3.1 + 7.7) * 0.7 + noise3(cq * 7.3 + 1.9) * 0.3;
+            float reach = clamp(nearRift * 1.2 + (spread - 0.47) * 2.4, 0.0, 1.0);
+            reach = reach * reach * (3.0 - 2.0 * reach);
+            // They also grow outward from the rift after it has opened.
+            float openP = clamp((uCrackGrow * 3.6 - 0.35 - front - riftDist * 3.0) / 0.5, 0.0, 1.0);
+            float plateHalf = 0.009 * (0.45 + 0.9 * noise3(cq * 16.0)) * reach;
+            float px = reach < 0.04
+              ? 1e3
+              : (p2 - p1) / max(plateHalf * openP, 1e-5) + (1.0 - openP) * 2.0;
+            float cx = min(rx, px);
+            float hot = rx <= px ? 2.6 : 0.55;
+            if (openR > 0.0) {
+              // Heat bleeding out of the rifts onto the crust around them.
+              crackEmit += vec3(1.0, 0.32, 0.06) * exp(-rx * 0.45) * 0.26 * openR;
+            }
+            if (cx < 1.9) {
+              // Darkened, slightly sunken lip around the gap.
+              float lip = 1.0 - smoothstep(1.0, 1.9, cx);
+              stoneColor *= 1.0 - lip * 0.32;
+              if (cx < 1.0) {
+                // Looking down into the gap: a thin broken crust edge catching light, a dark
+                // shadowed wall, a dim red mantle below it, and a hot seam right at the bottom.
+                float edge = smoothstep(1.0, 0.9, cx) * (1.0 - smoothstep(0.86, 0.74, cx));
+                float wall = smoothstep(0.9, 0.62, cx);
+                float mantle = smoothstep(0.5, 0.22, cx);
+                float seam = smoothstep(0.2, 0.0, cx);
+                vec3 crust = mix(stoneColor, vec3(0.62, 0.5, 0.38), 0.5) * 0.9;
+                vec3 col = mix(stoneColor * 0.55, crust, edge);
+                col = mix(col, vec3(0.07, 0.055, 0.05), wall);
+                col = mix(col, vec3(0.26, 0.08, 0.035), mantle);
+                col = mix(col, vec3(0.2, 0.06, 0.02), seam);
+                stoneColor = col;
+                crackEmit += vec3(1.0, 0.38, 0.08) * seam * 1.1 * hot + vec3(0.6, 0.15, 0.03) * mantle * 0.18 * hot;
+                stoneRoughness = max(stoneRoughness, 0.92);
+                stoneMetal = 0.0;
+              }
+            }
+          }
+        #endif
         diffuseColor.rgb *= stoneColor;
         `,
       )
@@ -670,6 +774,7 @@ export function enableStoneNoiseMaterial(material: THREE.MeshStandardMaterial): 
         '#include <emissivemap_fragment>',
         /* glsl */ `
         #include <emissivemap_fragment>
+        totalEmissiveRadiance += crackEmit;
         vec3 stoneV = normalize(vViewPosition);
         float stoneFacing = clamp(dot(normal, stoneV), 0.0, 1.0);
         #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
@@ -830,4 +935,54 @@ export function setStoneWalkSolid(material: THREE.MeshStandardMaterial, on: bool
 export function setStoneTime(material: THREE.Material, seconds: number) {
   const uniforms = (material.userData as { stoneUniforms?: StoneUniforms }).stoneUniforms
   if (uniforms) uniforms.uTime.value = seconds
+}
+
+/**
+ * Top-bar Cracks: crack this stone along its Voronoi rifts and plates (seeded by its digits),
+ * or clear the cracks. Unchanged calls are free; on an animating material the cracks open as
+ * a front spreading from the first rift instead of appearing at once.
+ */
+export function setStoneCracks(material: THREE.Material, seed: number, on: boolean) {
+  const uniforms = (material.userData as { stoneUniforms?: StoneUniforms }).stoneUniforms
+  if (!uniforms) return
+  const key = on ? String(seed) : ''
+  if (material.userData.crackKey === key) return
+  const firstTime = material.userData.crackKey === undefined
+  material.userData.crackKey = key
+  if (!key) {
+    uniforms.uCrackMode.value = 0
+    return
+  }
+  uniforms.uCrackMode.value = 1
+  const rifts = buildRiftCentres(seed)
+  rifts.forEach((p, i) => uniforms.uRiftPts.value[i]!.copy(p))
+  uniforms.uRiftCount.value = rifts.length
+  const plates = buildPlateCentres(seed)
+  plates.forEach((p, i) => uniforms.uPlatePts.value[i]!.copy(p))
+  uniforms.uPlateCount.value = plates.length
+  // The cracks spread out from the middle of the first rift cell's border region.
+  uniforms.uCrackOrigin.value.copy(rifts[0]!)
+  // Materials that animate (the editor's stone) crack open over time; others appear cracked.
+  uniforms.uCrackGrow.value = material.userData.crackAnimate && !firstTime ? 0 : 1
+}
+
+/** Copy one stone's crack state onto another material (the shatter chunks use a clone). */
+export function copyStoneCracks(from: THREE.Material, to: THREE.Material) {
+  const a = (from.userData as { stoneUniforms?: StoneUniforms }).stoneUniforms
+  const b = (to.userData as { stoneUniforms?: StoneUniforms }).stoneUniforms
+  if (!a || !b) return
+  b.uCrackMode.value = a.uCrackMode.value
+  b.uCrackGrow.value = a.uCrackGrow.value
+  b.uCrackOrigin.value.copy(a.uCrackOrigin.value)
+  a.uRiftPts.value.forEach((p, i) => b.uRiftPts.value[i]!.copy(p))
+  b.uRiftCount.value = a.uRiftCount.value
+  a.uPlatePts.value.forEach((p, i) => b.uPlatePts.value[i]!.copy(p))
+  b.uPlateCount.value = a.uPlateCount.value
+}
+
+/** Advance crack growth (editor stone). Call every frame; ~2.6 s from intact to fully cracked. */
+export function stepStoneCracks(material: THREE.Material, dt: number) {
+  const uniforms = (material.userData as { stoneUniforms?: StoneUniforms }).stoneUniforms
+  if (!uniforms || uniforms.uCrackGrow.value >= 1) return
+  uniforms.uCrackGrow.value = Math.min(1, uniforms.uCrackGrow.value + Math.min(dt, 0.05) / 2.6)
 }

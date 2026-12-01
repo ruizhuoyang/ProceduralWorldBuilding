@@ -86,6 +86,9 @@ export type MarkPlumes = {
   frames: Array<{ e1: THREE.Vector3; e2: THREE.Vector3; wind: THREE.Vector3 }>
   time: number
   key: string
+  /** Per mark: 0 = smoke gathered low over the mark, 1 = column risen (after it is opened). */
+  rise: Float32Array
+  riseTarget: Float32Array
 }
 
 export function createMarkPlumes(marks: PlumeMark[], key: string): MarkPlumes {
@@ -170,18 +173,27 @@ export function createMarkPlumes(marks: PlumeMark[], key: string): MarkPlumes {
     frames,
     time: 0,
     key,
+    rise: new Float32Array(marks.length),
+    riseTarget: new Float32Array(marks.length),
   }
 }
 
 export function stepMarkPlumes(p: MarkPlumes, dt: number, camera: THREE.PerspectiveCamera, viewHeight: number) {
   const step = Math.min(Math.max(dt, 0), 0.05)
   p.time += step
+  // Columns climb slowly (~3–4 s) once their mark has been opened.
+  const rk = 1 - Math.exp(-step * 0.9)
+  for (let m = 0; m < p.rise.length; m++) p.rise[m] = p.rise[m]! + (p.riseTarget[m]! - p.rise[m]!) * rk
   const { pos, t, theta, jit, speed, skirt, mark } = p
   const size = p.sizeAttr.array as Float32Array
   for (let i = 0; i < t.length; i++) {
     const m = p.marks[mark[i]!]
     if (!m) continue
     const f = p.frames[mark[i]!]!
+    // Gathered (rise 0): the column is pressed into a low, wide swirl hugging the mark.
+    const rise = p.rise[mark[i]!]!
+    const colH = HEIGHT * (0.1 + 0.9 * Math.pow(rise, 1.3))
+    const spread = 1 + (1 - rise) * 1.6
     const tt = (t[i]! + step * speed[i]! * (skirt[i] ? 0.5 : 1)) % 1
     t[i] = tt
     let h: number
@@ -192,8 +204,8 @@ export function stepMarkPlumes(p: MarkPlumes, dt: number, camera: THREE.Perspect
       r = 0.03 + tt * (0.12 + jit[i]! * 0.06)
     } else {
       // Funnel: narrow at the ground, widening and loosening as it climbs.
-      h = tt * HEIGHT
-      r = 0.008 + TOP_RADIUS * Math.pow(tt, 1.1) * (0.75 + ((jit[i]! * 7.31) % 1) * 0.5)
+      h = tt * colH
+      r = (0.008 + TOP_RADIUS * Math.pow(tt, 1.1) * (0.75 + ((jit[i]! * 7.31) % 1) * 0.5)) * spread
     }
     let th: number
     if (skirt[i]) {
@@ -206,7 +218,7 @@ export function stepMarkPlumes(p: MarkPlumes, dt: number, camera: THREE.Perspect
       th = (strand / STRANDS) * Math.PI * 2 + (theta[i]! - Math.PI) * 0.18 + tt * 9 - p.time * (0.3 + 0.3 * (1 - tt))
     }
     // Lean with the wind, plus a slow sinuous sway of the whole column.
-    const lean = tt * tt * HEIGHT * 0.32
+    const lean = tt * tt * colH * 0.32
     const sway = Math.sin(tt * 4.2 + p.time * 0.15 + m.seed * 9) * 0.022 * tt
     const ox = f.e1.x * Math.cos(th) * r + f.e2.x * Math.sin(th) * r + f.wind.x * lean + f.e2.x * sway
     const oy = f.e1.y * Math.cos(th) * r + f.e2.y * Math.sin(th) * r + f.wind.y * lean + f.e2.y * sway
@@ -214,7 +226,7 @@ export function stepMarkPlumes(p: MarkPlumes, dt: number, camera: THREE.Perspect
     pos[i * 3] = m.base.x + m.up.x * h + ox
     pos[i * 3 + 1] = m.base.y + m.up.y * h + oy
     pos[i * 3 + 2] = m.base.z + m.up.z * h + oz
-    size[i] = (skirt[i] ? 0.05 : 0.02 + 0.06 * tt) * (0.7 + ((jit[i]! * 3.7) % 1) * 0.6)
+    size[i] = (skirt[i] ? 0.05 : 0.02 + 0.06 * tt * (0.4 + 0.6 * rise)) * (0.7 + ((jit[i]! * 3.7) % 1) * 0.6)
   }
   p.posAttr.needsUpdate = true
   p.tAttr.needsUpdate = true
@@ -239,9 +251,10 @@ export function pickMarkPlume(p: MarkPlumes, ray: THREE.Ray, maxRayDist = Infini
   p.marks.forEach((m, i) => {
     const f = p.frames[i]!
     _segA.copy(m.base)
-    _segB.copy(m.base).addScaledVector(m.up, HEIGHT).addScaledVector(f.wind, HEIGHT * 0.32)
+    const colH = HEIGHT * (0.1 + 0.9 * Math.pow(p.rise[i] ?? 0, 1.3))
+    _segB.copy(m.base).addScaledVector(m.up, colH).addScaledVector(f.wind, colH * 0.32)
     ray.distanceSqToSegment(_segA, _segB, _onRay, _onSeg)
-    const r = 0.03 + TOP_RADIUS * (_onSeg.distanceTo(_segA) / HEIGHT)
+    const r = 0.05 + TOP_RADIUS * (_onSeg.distanceTo(_segA) / colH)
     if (_onRay.distanceTo(_onSeg) > r) return
     const t = _onRay.distanceTo(ray.origin)
     if (t < bestT) {
@@ -250,6 +263,23 @@ export function pickMarkPlume(p: MarkPlumes, ray: THREE.Ray, maxRayDist = Infini
     }
   })
   return best
+}
+
+/** Start the column of the mark nearest to `dir` (rock-local direction) rising. */
+export function riseMarkPlumeNear(p: MarkPlumes, dir: THREE.Vector3, instant = false) {
+  let best = -1
+  let bestDot = -Infinity
+  const d = dir.clone().normalize()
+  p.marks.forEach((m, i) => {
+    const dot = m.up.dot(d)
+    if (dot > bestDot) {
+      bestDot = dot
+      best = i
+    }
+  })
+  if (best < 0 || bestDot < 0.97) return
+  p.riseTarget[best] = 1
+  if (instant) p.rise[best] = 1
 }
 
 export function disposeMarkPlumes(p: MarkPlumes | null | undefined) {

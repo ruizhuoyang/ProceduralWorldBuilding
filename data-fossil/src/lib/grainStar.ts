@@ -54,6 +54,8 @@ const fragmentShader = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
 varying float vSoft;
+/** Star class tint (white = the original warm ramp). */
+uniform vec3 uTint;
 void main() {
   vec2 pc = gl_PointCoord - 0.5;
   float r2 = dot(pc, pc) * 4.0;
@@ -62,7 +64,7 @@ void main() {
   float glow = exp(-r2 * 4.0) * (1.0 - r2);
   float a = vAlpha * mix(disc, glow, vSoft);
   if (a < 0.003) discard;
-  gl_FragColor = vec4(vColor * a, a);
+  gl_FragColor = vec4(vColor * uTint * a, a);
 }
 `
 
@@ -83,7 +85,21 @@ export type GrainStar = {
 
 const _size = new THREE.Vector2()
 
+// Every star of the same radius / count / seed has identical particles, so the geometry is built
+// once and shared (also on the GPU). Switching star systems then costs no rebuild and no upload.
+const geoCache = new Map<string, THREE.BufferGeometry>()
+
 export function createGrainStar(R: number, count = 30000, seed = 4242): GrainStar {
+  const key = `${R}|${count}|${seed}`
+  let geo = geoCache.get(key)
+  if (!geo) {
+    geo = buildGrainGeometry(R, count, seed)
+    geoCache.set(key, geo)
+  }
+  return makeGrainStar(geo, R)
+}
+
+function buildGrainGeometry(R: number, count: number, seed: number): THREE.BufferGeometry {
   const rnd = mulberry32(seed)
   const cells = createPerlin3D(seed)
   const pos = new Float32Array(count * 3)
@@ -175,12 +191,17 @@ export function createGrainStar(R: number, count = 30000, seed = 4242): GrainSta
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1))
   geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1))
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1))
+  return geo
+}
+
+function makeGrainStar(geo: THREE.BufferGeometry, R: number): GrainStar {
 
   const material = new THREE.ShaderMaterial({
     uniforms: {
       uScale: { value: 800 },
       uTime: { value: 0 },
       uR: { value: R },
+      uTint: { value: new THREE.Color(1, 1, 1) },
     },
     vertexShader,
     fragmentShader,
@@ -210,8 +231,8 @@ export function createGrainStar(R: number, count = 30000, seed = 4242): GrainSta
   return {
     points,
     dispose: () => {
+      // The geometry is shared (see geoCache) — only the per-star material goes.
       points.removeFromParent()
-      geo.dispose()
       material.dispose()
     },
   }

@@ -187,6 +187,7 @@ export function normalizeLandformLayers(raw: unknown, legacy?: Record<string, un
     const out: LandformLayer[] = []
     for (const item of raw) {
       if (!item || typeof item !== 'object') continue
+      if ((item as Record<string, unknown>).kind === 'crack') continue
       const layer = clampLayer(item as Record<string, unknown>, out.length + 1)
       let id = layer.id
       if (seen.has(id)) id = `${id}-${out.length + 1}`

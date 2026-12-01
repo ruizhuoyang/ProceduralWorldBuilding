@@ -23,6 +23,8 @@ import {
   disposeSolarSystem,
   ORBIT_HOME,
   setSolarAtmosphereState,
+  setSolarStarKind,
+  type StarKind,
   setSolarSystemWireframe,
   syncPlanetLabelHints,
   syncSolarOrbits,
@@ -40,6 +42,8 @@ import {
   applyStoneNoiseParams,
   enableStoneNoiseMaterial,
   setStoneTime,
+  setStoneCracks,
+  stepStoneCracks,
   setStoneWalkSolid,
 } from '../lib/stoneNoiseMaterial'
 import { prewarmSurfacePrograms } from '../lib/materialBalls'
@@ -50,11 +54,25 @@ import {
   createMarkPlumes,
   disposeMarkPlumes,
   pickMarkPlume,
+  riseMarkPlumeNear,
   stepMarkPlumes,
   type MarkPlumes,
   type PlumeMark,
 } from '../lib/markPlumes'
 import { createMistRibbons, disposeMistRibbons, stepMistRibbons, type MistRibbons } from '../lib/mistRibbons'
+import { disposeImpactSplash, stepImpactSplash, type ImpactSplash } from '../lib/impactSplash'
+import {
+  createDistantSystems,
+  disposeDistantSystems,
+  setDistantSystemsVisible,
+  stepDistantSystems,
+  syncDistantSystems,
+  type DistantSystemInfo,
+  type DistantSystems,
+} from '../lib/distantSystems'
+import { createShatter, disposeShatter, stepShatter, type Shatter } from '../lib/shatter'
+import { buildRiftCentres } from '../lib/cracks'
+import { createSpaceDust, disposeSpaceDust, stepSpaceDust, type SpaceDust } from '../lib/spaceDust'
 import {
   createMappingCallouts,
   disposeMappingCallouts,
@@ -138,6 +156,9 @@ export type FossilCanvasHandle = {
   notifySurfaceMemoryClosed: () => void
   /** Debug: rebuild the studio rock one displacement term at a time. */
   playTimelapse: () => void
+  /** Stellar system: fly to another system's star (it becomes active on arrival). False when
+   *  there is nothing to fly to (not in the system view / unknown id). */
+  flyToSystem: (id: string) => boolean
 }
 
 type FossilCanvasProps = {
@@ -163,6 +184,16 @@ type FossilCanvasProps = {
   memoryNote?: string
   /** Toolbar Spin: the planet turns on its axis (View no longer spins by itself). */
   spin?: boolean
+  /** Star class of the current stellar system. */
+  starKind?: StarKind
+  /** Top bar: the stone cracks into plates, then shatters; off reassembles it. */
+  cracks?: boolean
+  /** The other star systems, placed relative to the active one. */
+  otherSystems?: DistantSystemInfo[]
+  /** Where the active system sits in the galaxy (keeps the sky fixed when switching). */
+  systemPos?: [number, number, number]
+  /** Fired when a fly-to finishes: make this system the active one. */
+  onSwitchSystem?: (id: string) => void
   historyEntries: FossilHistoryEntry[]
   orbitSettings?: OrbitSystemSettings
   onSeedChange: (seed: number) => void
@@ -240,8 +271,32 @@ type SceneBag = {
   gasScape: GasScape | null
   /** Surface walk: a smoke column rising from every landmark. */
   markPlumes: MarkPlumes | null
+  /** Marks already opened this session (their columns stay risen). Keyed by local point. */
+  risenMarks: Set<string>
   /** Surface walk: haze ribbons flowing toward the next landmark. */
   mistRibbons: MistRibbons | null
+  /** Running collision impact splashes (world space, outlive the merge). */
+  splashes: ImpactSplash[]
+  /** Single-planet view: near-field stars floating around the stone (parallax depth). */
+  spaceDust: SpaceDust
+  /** Other star systems' far stars (stellar view). */
+  distant: DistantSystems
+  /** Camera glide to a star; with switchTo, that system becomes active on arrival. */
+  systemFly: {
+    fromT: THREE.Vector3
+    toT: THREE.Vector3
+    fromDir: THREE.Vector3
+    turn: THREE.Quaternion
+    fromDist: number
+    toDist: number
+    t: number
+    switchTo: string | null
+  } | null
+  /** Arrived at another system: recentre on it in the same commit that swaps it in. */
+  pendingRecenter: THREE.Vector3 | null
+  /** Top-bar Cracks: seconds since the stone started cracking, and its shattered pieces. */
+  crackClock: number
+  shatter: Shatter | null
   /** Show Mapping: framed close-ups of each digit region with leader lines. */
   mapCallouts: MappingCallouts | null
   mapRegions: DigitRegion[]
@@ -322,6 +377,8 @@ const SURFACE_FOV = 68
 const SURFACE_EYE_HEIGHT = 0.016
 /** Spawn this far (radians of arc) from the landmark being sought, facing it. */
 const SURFACE_SPAWN_OFFSET = 0.2
+/** Surface walk: how close (radians of arc) to a mark's centre a ground click must land to open it. */
+const SURFACE_MARK_PICK = 0.14
 /** Above a gas giant: float over the cloud deck, among the taller towers. */
 const GAS_EYE_HEIGHT = 0.02
 /** Near must stay well below eye height so looking down does not slice the mesh. */
@@ -542,6 +599,111 @@ function applyStudioLens(bag: SceneBag) {
 }
 
 /** Snap OrbitControls hard — damping otherwise keeps dragging the view after Reset. */
+/** Fly the camera to `star`, ending `dist` away. A direct follow: the look-at point slides to
+ *  the star while the camera keeps (nearly) its viewing angle and dollies in — the direction
+ *  turns along the shortest arc, so the view never pitches or swings round on the way. */
+function startSystemFly(bag: SceneBag, star: THREE.Vector3, dist: number, switchTo: string | null) {
+  const offset = bag.camera.position.clone().sub(bag.controls.target)
+  const fromDist = Math.max(0.5, offset.length())
+  const fromDir = offset.lengthSq() > 1e-8 ? offset.normalize() : new THREE.Vector3(0, 0.5, 1).normalize()
+  const toDir = fromDir.clone()
+  // Only lift a nearly edge-on view a little, so the orbits read as ellipses on arrival.
+  if (toDir.y < 0.25) {
+    toDir.y = 0.25
+    toDir.normalize()
+  }
+  bag.systemFly = {
+    fromT: bag.controls.target.clone(),
+    toT: star.clone(),
+    fromDir,
+    turn: new THREE.Quaternion().setFromUnitVectors(fromDir, toDir),
+    fromDist,
+    toDist: dist,
+    t: 0,
+    switchTo,
+  }
+  bag.controls.minDistance = Math.min(bag.controls.minDistance, dist * 0.9)
+}
+
+const _flyQ = new THREE.Quaternion()
+const _flyDir = new THREE.Vector3()
+const _flyIdentity = new THREE.Quaternion()
+
+function stepSystemFly(bag: SceneBag, dt: number, onSwitch: (id: string) => void) {
+  const f = bag.systemFly
+  if (!f) return
+  if (!bag.orbitSystem) {
+    bag.systemFly = null
+    return
+  }
+  // Longer trips take a little longer.
+  const span = 1.1 + Math.min(1.4, f.fromT.distanceTo(f.toT) / 30)
+  f.t = Math.min(1, f.t + Math.min(dt, 0.05) / span)
+  const e = f.t < 0.5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2
+  bag.controls.target.lerpVectors(f.fromT, f.toT, e)
+  _flyQ.slerpQuaternions(_flyIdentity, f.turn, e)
+  _flyDir.copy(f.fromDir).applyQuaternion(_flyQ)
+  // Dolly on a log scale so zooming in feels even rather than rushing at the end.
+  const dist = f.fromDist * Math.pow(f.toDist / f.fromDist, e)
+  bag.camera.position.copy(bag.controls.target).addScaledVector(_flyDir, dist)
+  if (f.t < 1) return
+  bag.systemFly = null
+  if (f.switchTo) {
+    // The new system will take the origin. Shifting the camera now would show the old system
+    // for a frame before React swaps the bodies in, so the shift waits for that commit.
+    bag.pendingRecenter = f.toT.clone()
+    onSwitch(f.switchTo)
+  }
+  bag.controls.update()
+}
+
+/** Seconds the stone stays cracked (after the ~2.6 s crack-open) before it breaks apart. */
+const SHATTER_AFTER = 4
+
+/**
+ * Cracks → shatter timeline for the studio stone. The pieces replace the stone while they
+ * exist (the stone is moved to a hidden layer, so its children — atmosphere, mapping — stay).
+ */
+function syncShatter(bag: SceneBag, dt: number, cracksOn: boolean) {
+  const studio = !bag.orbitSystem && !bag.surfaceView && !bag.interiorView
+  const s = bag.shatter
+  // Leaving the studio view, or a rebuilt stone, drops the pieces.
+  if (s && (!studio || s.source !== bag.rock.geometry)) {
+    disposeShatter(s)
+    bag.shatter = null
+    bag.rock.layers.set(0)
+    bag.crackClock = 0
+    if (!cracksOn) setStoneCracks(bag.material, bag.seed, false)
+    return
+  }
+  if (!studio) return
+  if (cracksOn) {
+    bag.crackClock += Math.min(dt, 0.05)
+    if (!bag.shatter && bag.crackClock > SHATTER_AFTER && !bag.material.wireframe) {
+      bag.shatter = createShatter(bag.rock.geometry, bag.material, buildRiftCentres(bag.seed), bag.seed)
+      if (bag.shatter) bag.scene.add(bag.shatter.group)
+    }
+    if (bag.shatter) bag.shatter.target = 1
+  } else {
+    bag.crackClock = 0
+    if (bag.shatter) bag.shatter.target = 0
+  }
+  const sh = bag.shatter
+  if (!sh) return
+  // Follow the stone (it may spin) and stand in for it.
+  sh.group.position.copy(bag.rock.position)
+  sh.group.quaternion.copy(bag.rock.quaternion)
+  sh.group.scale.copy(bag.rock.scale)
+  bag.rock.layers.set(31)
+  if (stepShatter(sh, dt)) {
+    disposeShatter(sh)
+    bag.shatter = null
+    bag.rock.layers.set(0)
+    // Whole again: now the cracks can close.
+    setStoneCracks(bag.material, bag.seed, cracksOn)
+  }
+}
+
 function snapOrbitControls(
   bag: SceneBag,
   position: THREE.Vector3,
@@ -571,7 +733,7 @@ function setOrbitCamera(bag: SceneBag, on: boolean) {
     for (const p of bag.solar?.planets ?? []) reach = Math.max(reach, p.semiMajor * (1 + p.eccentricity))
     const dist = reach > 0 ? Math.max(6.5, reach * 1.6 + 1.5) : ORBIT_HOME.position.length() * 0.62
     const pos = ORBIT_HOME.position.clone().normalize().multiplyScalar(dist)
-    snapOrbitControls(bag, pos, ORBIT_HOME.target, { min: 3, max: 48 })
+    snapOrbitControls(bag, pos, ORBIT_HOME.target, { min: 3, max: 80 })
   } else {
     snapOrbitControls(bag, HOME.position, HOME.target, { min: 1.2, max: 12 })
   }
@@ -1100,6 +1262,11 @@ function syncMarkPlumes(bag: SceneBag, body: SystemBody | null, dt: number, view
     })
     bag.markPlumes = createMarkPlumes(marks, key)
     bag.scene.add(bag.markPlumes.points)
+    // Columns of marks opened earlier stand at full height straight away.
+    for (const k of bag.risenMarks) {
+      const [x, y, z] = k.split(',').map(Number)
+      riseMarkPlumeNear(bag.markPlumes, new THREE.Vector3(x, y, z), true)
+    }
   }
   stepMarkPlumes(bag.markPlumes, dt, bag.camera, viewH)
 }
@@ -1108,6 +1275,34 @@ function resolveScarFromMemory(body: SystemBody | null, memory: SurfaceMemoryInf
   if (!body) return null
   const key = scarGuideKey(memory)
   return body.planet.scars.find((s) => scarGuideKey(s) === key) ?? null
+}
+
+/** Click on bare crust: the scatter burst at the touched point (a small stand-in imprint). */
+function triggerSurfaceScatterFx(bag: SceneBag, clientX: number, clientY: number) {
+  const fx = bag.fx
+  const fps = bag.surfaceFps
+  if (!fx || !fps) return
+  const rect = bag.renderer.domElement.getBoundingClientRect()
+  const ndc = new THREE.Vector2(
+    ((clientX - rect.left) / rect.width) * 2 - 1,
+    -((clientY - rect.top) / rect.height) * 2 + 1,
+  )
+  fps.pickRaycaster.setFromCamera(ndc, bag.camera)
+  const hit = fps.pickRaycaster.intersectObject(bag.rock, false)[0]
+  if (!hit) return
+  const local = bag.rock.worldToLocal(hit.point.clone())
+  const n = local.clone().normalize()
+  const scar: PlanetScar = {
+    fossilId: 'surface-click',
+    color: '#e8e2d6',
+    localPoint: [n.x, n.y, n.z],
+    direction: [-n.x, -n.y, -n.z],
+    radius: 0.07,
+    kind: 'native',
+    imprintProfile: defaultCircularProfile(),
+    imprintSeed: Math.floor(Math.random() * 1e6),
+  }
+  spawnImprintCascade(fx, { rock: bag.rock, scar, clickWorld: bag._fxClick.copy(hit.point) })
 }
 
 function triggerImprintCascadeFx(
@@ -1182,18 +1377,17 @@ function pickSurfaceMemoryFromClient(
       if (fromPlume) return fromPlume
     }
   }
-  if (hits.length === 0) {
-    // Standing on a mark: still allow a click when the ray grazes past the mesh.
-    return pickScarMemoryAt(body.planet.scars, fps.foot)
+  // On the ground only the mark itself opens its card (a tight ring round its centre, the
+  // smoke rises from there); everywhere else a click just bursts the surface grains.
+  const nearMark = (m: SurfaceMemoryInfo | null, at: THREE.Vector3) => {
+    if (!m) return null
+    const c = new THREE.Vector3(...m.localPoint)
+    if (c.lengthSq() < 1e-10 || at.lengthSq() < 1e-10) return null
+    return c.angleTo(at) <= SURFACE_MARK_PICK ? m : null
   }
+  if (hits.length === 0) return nearMark(pickScarMemoryAt(body.planet.scars, fps.foot), fps.foot)
   const local = bag.rock.worldToLocal(hits[0]!.point.clone())
-  const fromHit = pickScarMemoryAt(body.planet.scars, local)
-  if (fromHit) return fromHit
-  // Near-foot clicks while standing on a vein / band.
-  if (local.distanceTo(fps.foot) < 0.28) {
-    return pickScarMemoryAt(body.planet.scars, fps.foot)
-  }
-  return null
+  return nearMark(pickScarMemoryAt(body.planet.scars, local), local)
 }
 
 function applyCameraRig(bag: SceneBag) {
@@ -1441,6 +1635,11 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     surfaceBody,
     memoryNote = '',
     spin = false,
+    starKind = 'yellow',
+    cracks = false,
+    otherSystems = [],
+    systemPos,
+    onSwitchSystem,
     historyEntries,
     orbitSettings = DEFAULT_ORBIT_SYSTEM,
     onSeedChange,
@@ -1473,6 +1672,16 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
   memoryNoteRef.current = memoryNote
   const spinRef = useRef(spin)
   spinRef.current = spin
+  const cracksRef = useRef(cracks)
+  cracksRef.current = cracks
+  const starKindRef = useRef(starKind)
+  starKindRef.current = starKind
+  const systemPosRef = useRef(new THREE.Vector3())
+  systemPosRef.current.set(...(systemPos ?? [0, 0, 0]))
+  const otherSystemsRef = useRef(otherSystems)
+  otherSystemsRef.current = otherSystems
+  const onSwitchSystemRef = useRef(onSwitchSystem)
+  onSwitchSystemRef.current = onSwitchSystem
   /**
    * The body walked on the surface. A system planet carries its own landmarks; the studio fossil
    * gets a stand-in body with one origin landmark (its digits + memory note), so the arrow, the
@@ -1688,6 +1897,14 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       URL.revokeObjectURL(url)
     },
     getSolarPhases: () => captureSolarPhases(bagRef.current?.solar ?? null),
+    flyToSystem: (id: string) => {
+      const bag = bagRef.current
+      if (!bag?.orbitSystem) return false
+      const sys = otherSystemsRef.current.find((s) => s.id === id)
+      if (!sys) return false
+      startSystemFly(bag, new THREE.Vector3(...sys.offset), 7.5, id)
+      return true
+    },
     cancelAccretion: () => {
       const bag = bagRef.current
       if (!bag?.accretion) return
@@ -1786,6 +2003,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
 
     const material = createStoneMaterial()
     enableStoneNoiseMaterial(material)
+    // The editor's stone grows new crack networks out from their centres.
+    material.userData.crackAnimate = true
     // Studio reflections for metal / glass / water. Each surface class sets its own
     // envMapIntensity, and plain rock uses 0, so the original stone look is unchanged.
     const studioEnv = createStudioEnvironment(renderer)
@@ -1842,7 +2061,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         setCalloutImages(c, captureCloseups(c.items))
         // Redraw the real frame in the same task, so the close-up renders never reach the screen.
         bag.renderer.clear()
-        cosmos.render(bag.renderer, bag.camera)
+        cosmos.render(bag.renderer, bag.camera, bag.orbitSystem ? systemPosRef.current : undefined)
         bag.renderer.clearDepth()
         bag.renderer.render(bag.scene, bag.camera)
       }
@@ -1871,6 +2090,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       hide(bag.atmosphere?.points)
       hide(bag.fx?.root)
       hide(bag.escapeTail?.points)
+      hide(bag.spaceDust.points)
       const urls = items.map((it) => {
         const p = bag.rock.localToWorld(it.local.clone())
         const n = it.dir.clone().transformDirection(bag.rock.matrixWorld)
@@ -1949,7 +2169,15 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       escapeTail: null,
       gasScape: null,
       markPlumes: null,
+      risenMarks: new Set(),
       mistRibbons: null,
+      splashes: [],
+      spaceDust: createSpaceDust(),
+      distant: createDistantSystems(),
+      systemFly: null,
+      pendingRecenter: null,
+      crackClock: 0,
+      shatter: null,
       mapCallouts: null,
       mapRegions: [],
       anatomy: null,
@@ -1967,6 +2195,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     renderer.info.autoReset = false
     bag.fx = createFxParticleSystem()
     bag.scene.add(bag.fx.root)
+    bag.scene.add(bag.spaceDust.points)
+    bag.scene.add(bag.distant.root)
     bagRef.current = bag
     applyLighting(bag, lightingRef.current)
     applyAtmosphereState(bag, atmosphereRef.current, wireframeRef.current)
@@ -1989,6 +2219,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         radiusMin,
         radiusMax,
       })
+      setStoneCracks(bag.material, seed, cracksRef.current)
     }
 
     const rebuild = () => {
@@ -2016,6 +2247,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
           scars: built.scars,
           surface: built.params.surface,
         })
+        setStoneCracks(bag.material, built.seed, cracksRef.current)
         bag.seed = built.seed
         bag.surfaceBodyId = focus.id
         bag.timelapse = null
@@ -2097,6 +2329,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       )
       const solar = createSolarSystem(bodies, orbitSettingsRef.current)
       applySolarPhases(solar, phases)
+      setSolarStarKind(solar, starKindRef.current)
       bag.solar = solar
       bag.solarMeshKey = systemMeshKey(bodies)
       bag.scene.add(solar.root)
@@ -2235,6 +2468,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       // Animated surfaces (gas bands drift, sea shimmer).
       const tNow = bag.clock.elapsedTime
       setStoneTime(bag.material, tNow)
+      stepStoneCracks(bag.material, dt)
+      syncShatter(bag, dt, cracksRef.current)
       if (bag.solar) for (const planet of bag.solar.planets) setStoneTime(planet.material, tNow)
       // Studio helpers: Edit only; WORLD toggles the grid, AXES the planet's axes.
       syncWorldHelpers(
@@ -2301,6 +2536,12 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
                 absorbedBody,
                 bag.fx,
               )
+              const splash = bag.accretion.splash
+              if (splash) {
+                splash.followId = collision.survivorId
+                bag.scene.add(splash.group)
+                bag.splashes.push(splash)
+              }
             }
           }
         }
@@ -2361,6 +2602,28 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       }
 
       if (!bag.surfaceView && bag.gasScape) syncGasScape(bag, dt, false)
+      // Floating near-field stars: single-planet views only (the system has its own scale).
+      bag.spaceDust.points.visible = !bag.orbitSystem && !bag.surfaceView
+      setDistantSystemsVisible(bag.distant, bag.orbitSystem)
+      if (bag.orbitSystem) stepDistantSystems(bag.distant, bag.camera)
+      stepSystemFly(bag, dt, (id) => onSwitchSystemRef.current?.(id))
+      if (bag.spaceDust.points.visible) stepSpaceDust(bag.spaceDust, dt, bag.camera, container.clientHeight)
+      setSolarStarKind(bag.solar, starKindRef.current)
+      // Impact splashes run to the end on their own, even after the merge has committed.
+      if (bag.splashes.length) {
+        bag.splashes = bag.splashes.filter((sp) => {
+          // Ride along with the struck planet: the splash is simulated in the frame of the
+          // impact moment, then the whole group is shifted to wherever the planet is now.
+          const host = sp.followId ? bag.solar?.planets.find((pl) => pl.id === sp.followId) : undefined
+          if (host) {
+            host.holder.getWorldPosition(sp.group.position)
+            sp.group.position.sub(sp.center)
+          }
+          const done = stepImpactSplash(sp, dt, bag.camera, container.clientHeight)
+          if (done || !bag.orbitSystem) disposeImpactSplash(sp)
+          return !done && bag.orbitSystem
+        })
+      }
       if (!bag.surfaceView && bag.markPlumes) syncMarkPlumes(bag, null, dt, container.clientHeight)
       if (!bag.surfaceView && bag.mistRibbons) syncMistRibbons(bag, null, dt, container.clientHeight)
       {
@@ -2378,7 +2641,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       if (!bag.surfaceView) bag.controls.update()
 
       bag.renderer.clear()
-      cosmos.render(bag.renderer, bag.camera)
+      cosmos.render(bag.renderer, bag.camera, bag.orbitSystem ? systemPosRef.current : undefined)
       bag.renderer.clearDepth()
       bag.renderer.render(bag.scene, bag.camera)
       bag.labelRenderer.render(bag.scene, bag.camera)
@@ -2518,6 +2781,14 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       noteSurfaceMemoryOpened(bag, memory)
       if (memory && bag.fx && bag.surfaceView) {
         triggerImprintCascadeFx(bag, walkBody(), memory, clientX, clientY)
+      } else if (bag.fx && bag.surfaceView) {
+        // Anywhere else on the crust: the grains still burst up from where you touched.
+        triggerSurfaceScatterFx(bag, clientX, clientY)
+      }
+      if (memory) {
+        // The gathered smoke over this mark now climbs into its column, as the panel opens.
+        bag.risenMarks.add(memory.localPoint.join(','))
+        if (bag.markPlumes) riseMarkPlumeNear(bag.markPlumes, new THREE.Vector3(...memory.localPoint))
       }
       onSurfaceMemoryPickRef.current?.(memory)
     }
@@ -2577,6 +2848,12 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.markPlumes = null
       disposeMistRibbons(bag.mistRibbons)
       bag.mistRibbons = null
+      for (const sp of bag.splashes) disposeImpactSplash(sp)
+      bag.splashes = []
+      disposeSpaceDust(bag.spaceDust)
+      disposeDistantSystems(bag.distant)
+      disposeShatter(bag.shatter)
+      bag.shatter = null
       disposeMappingCallouts(bag.mapCallouts)
       bag.mapCallouts = null
       disposePlanetAnatomy(bag.anatomy)
@@ -2688,6 +2965,79 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       (targetId) => onPickCollideTargetRef.current?.(targetId),
     )
   }, [collideSelectMoverId, approachPair, systemBodies, orbitSystem])
+
+  // Top-bar Cracks: crack the stone (it shatters a moment later, see syncShatter). Turning it
+  // off while shattered pulls the pieces back first; the cracks clear once it is whole.
+  useEffect(() => {
+    const bag = bagRef.current
+    if (!bag) return
+    if (!cracks && bag.shatter) {
+      bag.shatter.target = 0
+      return
+    }
+    setStoneCracks(bag.material, bag.seed, cracks)
+  }, [cracks])
+
+  // Other star systems: far stars at their offsets; clicking one (its glow or name) flies there.
+  useEffect(() => {
+    const bag = bagRef.current
+    if (!bag) return
+    // A finished fly-to: the new system is now at the origin, so move the camera with it.
+    if (bag.pendingRecenter) {
+      bag.camera.position.sub(bag.pendingRecenter)
+      bag.controls.target.sub(bag.pendingRecenter)
+      bag.controls.update()
+      bag.pendingRecenter = null
+    }
+    syncDistantSystems(bag.distant, otherSystems)
+    bag.distant.onPick = (id) => {
+      const sys = otherSystemsRef.current.find((x) => x.id === id)
+      if (sys) startSystemFly(bag, new THREE.Vector3(...sys.offset), 7.5, id)
+    }
+  }, [otherSystems])
+
+  // Click a star (this system's dwarf, or a far one) to zoom in on it. Screen-space pick, so the
+  // small glows are easy to hit; a drag (orbiting the camera) never counts as a click.
+  useEffect(() => {
+    const bag = bagRef.current
+    if (!bag || !orbitSystem) return
+    const canvasEl = bag.renderer.domElement
+    let downX = 0
+    let downY = 0
+    const onDown = (e: PointerEvent) => {
+      downX = e.clientX
+      downY = e.clientY
+    }
+    const onUp = (e: PointerEvent) => {
+      if (e.button !== 0 || collideSelectMoverIdRef.current) return
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return
+      const rect = canvasEl.getBoundingClientRect()
+      const px = (v: THREE.Vector3) => {
+        const q = v.clone().project(bag.camera)
+        if (q.z > 1) return Infinity
+        const sx = rect.left + ((q.x + 1) / 2) * rect.width
+        const sy = rect.top + ((1 - q.y) / 2) * rect.height
+        return Math.hypot(sx - e.clientX, sy - e.clientY)
+      }
+      let best: { id: string | null; pos: THREE.Vector3; d: number } | null = null
+      const home = new THREE.Vector3()
+      const dHome = px(home)
+      if (dHome < 34) best = { id: null, pos: home, d: dHome }
+      for (const sys of otherSystemsRef.current) {
+        const pos = new THREE.Vector3(...sys.offset)
+        const d = px(pos)
+        if (d < 30 && (!best || d < best.d)) best = { id: sys.id, pos, d }
+      }
+      if (!best) return
+      startSystemFly(bag, best.pos, best.id ? 7.5 : 3.6, best.id)
+    }
+    canvasEl.addEventListener('pointerdown', onDown)
+    canvasEl.addEventListener('pointerup', onUp)
+    return () => {
+      canvasEl.removeEventListener('pointerdown', onDown)
+      canvasEl.removeEventListener('pointerup', onUp)
+    }
+  }, [orbitSystem])
 
   useEffect(() => {
     const bag = bagRef.current

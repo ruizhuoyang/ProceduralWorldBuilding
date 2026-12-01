@@ -5,6 +5,9 @@ export type ViewportToolbarProps = {
   onWireframeChange: (v: boolean) => void
   showMapping: boolean
   onShowMappingChange: (v: boolean) => void
+  /** Cracks: the stone cracks into plates, then shatters; off reassembles it. */
+  cracks: boolean
+  onCracksChange: (v: boolean) => void
   particlesVisible: boolean
   onParticlesVisibleChange: (v: boolean) => void
   /** Planet turns on its axis (View shows it still unless this is on). */
@@ -20,6 +23,8 @@ export default function ViewportToolbar({
   onWireframeChange,
   showMapping,
   onShowMappingChange,
+  cracks,
+  onCracksChange,
   particlesVisible,
   onParticlesVisibleChange,
   spinning,
@@ -72,6 +77,25 @@ export default function ViewportToolbar({
             strokeWidth="1.4"
             strokeLinecap="round"
             d="M12 9.4v2.2M16 12.2l-1.9 1.1M8 12.2l1.9 1.1"
+          />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        className={`vp-tools__btn ${cracks ? 'vp-tools__btn--on' : ''}`}
+        aria-pressed={cracks}
+        title={cracks ? 'Reassemble' : 'Crack & shatter'}
+        onClick={() => onCracksChange(!cracks)}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+          <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+            d="M12 4.5v4l-3.6 2.4-3.6-.9M12 8.5l3.8 2.2 3.5-1.4M8.4 10.9l1 4.4-3.4 2.2M15.8 10.7l-1.2 4.6 3.4 2.3M9.4 15.3h5.2M12 15.3v4.2"
           />
         </svg>
       </button>

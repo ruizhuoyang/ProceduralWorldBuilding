@@ -337,8 +337,10 @@ function makePoints(cloud: Cloud, material: THREE.ShaderMaterial) {
 
 export type CosmosSpace = {
   scene: THREE.Scene
-  /** Draw the cosmos for this camera. Caller then clears depth and draws its scene. */
-  render: (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) => void
+  /** Draw the cosmos for this camera. Caller then clears depth and draws its scene.
+   *  `origin` is where the scene's origin sits in the galaxy (the active star system), so
+   *  recentring the scene on another system leaves the sky where it was. */
+  render: (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, origin?: THREE.Vector3) => void
   dispose: () => void
 }
 
@@ -399,7 +401,7 @@ export function createCosmosSpace(): CosmosSpace {
 
   const clock = new THREE.Clock()
 
-  const render = (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) => {
+  const render = (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, origin?: THREE.Vector3) => {
     const t = clock.getElapsedTime()
     material.uniforms.uTime!.value = t
     // Nebulae drift a hair.
@@ -409,6 +411,7 @@ export function createCosmosSpace(): CosmosSpace {
 
     camera.updateMatrixWorld()
     camera.matrixWorld.decompose(cam.position, cam.quaternion, cam.scale)
+    if (origin) cam.position.add(origin)
     cam.fov = camera.fov
     cam.aspect = camera.aspect
     cam.zoom = camera.zoom

@@ -301,6 +301,39 @@ function addPlanetBody(
   void index
 }
 
+/** Star classes for the different systems: tint of the grain star, core and light. */
+export type StarKind = 'yellow' | 'red' | 'blue' | 'white'
+
+export const STAR_KINDS: { value: StarKind; label: string }[] = [
+  { value: 'yellow', label: 'Yellow dwarf' },
+  { value: 'red', label: 'Red dwarf' },
+  { value: 'blue', label: 'Blue giant' },
+  { value: 'white', label: 'White dwarf' },
+]
+
+const STAR_LOOK: Record<StarKind, { tint: [number, number, number]; core: number; light: number; scale: number }> = {
+  yellow: { tint: [1, 1, 1], core: 0xfff1d6, light: 0xffd9a0, scale: 1 },
+  red: { tint: [1.05, 0.55, 0.38], core: 0xffb08a, light: 0xff8a5c, scale: 0.8 },
+  blue: { tint: [0.62, 0.82, 1.35], core: 0xe4f0ff, light: 0xa8c8ff, scale: 1.35 },
+  white: { tint: [0.92, 0.97, 1.15], core: 0xffffff, light: 0xeef3ff, scale: 0.6 },
+}
+
+export function starKindLook(kind: StarKind) {
+  return STAR_LOOK[kind] ?? STAR_LOOK.yellow
+}
+
+/** Recolour / resize the system's star for its class. */
+export function setSolarStarKind(system: SolarSystem | null, kind: StarKind) {
+  if (!system) return
+  const look = STAR_LOOK[kind] ?? STAR_LOOK.yellow
+  const mat = system.grain.points.material as THREE.ShaderMaterial
+  ;(mat.uniforms.uTint!.value as THREE.Color).setRGB(...look.tint)
+  ;(system.star.material as THREE.MeshBasicMaterial).color.setHex(look.core)
+  system.starLight.color.setHex(look.light)
+  system.grain.points.scale.setScalar(look.scale)
+  system.star.scale.setScalar(look.scale)
+}
+
 export function createSolarSystem(
   bodies: SystemBody[],
   settings: OrbitSystemSettings,
