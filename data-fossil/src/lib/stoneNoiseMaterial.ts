@@ -966,20 +966,6 @@ export function setStoneCracks(material: THREE.Material, seed: number, on: boole
   uniforms.uCrackGrow.value = material.userData.crackAnimate && !firstTime ? 0 : 1
 }
 
-/** Copy one stone's crack state onto another material (the shatter chunks use a clone). */
-export function copyStoneCracks(from: THREE.Material, to: THREE.Material) {
-  const a = (from.userData as { stoneUniforms?: StoneUniforms }).stoneUniforms
-  const b = (to.userData as { stoneUniforms?: StoneUniforms }).stoneUniforms
-  if (!a || !b) return
-  b.uCrackMode.value = a.uCrackMode.value
-  b.uCrackGrow.value = a.uCrackGrow.value
-  b.uCrackOrigin.value.copy(a.uCrackOrigin.value)
-  a.uRiftPts.value.forEach((p, i) => b.uRiftPts.value[i]!.copy(p))
-  b.uRiftCount.value = a.uRiftCount.value
-  a.uPlatePts.value.forEach((p, i) => b.uPlatePts.value[i]!.copy(p))
-  b.uPlateCount.value = a.uPlateCount.value
-}
-
 /** Advance crack growth (editor stone). Call every frame; ~2.6 s from intact to fully cracked. */
 export function stepStoneCracks(material: THREE.Material, dt: number) {
   const uniforms = (material.userData as { stoneUniforms?: StoneUniforms }).stoneUniforms

@@ -142,10 +142,6 @@ export function saveHistory(entries: FossilHistoryEntry[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.slice(-HISTORY_MAX)))
 }
 
-export function clearHistoryStorage() {
-  localStorage.removeItem(STORAGE_KEY)
-}
-
 export function makeHistoryId() {
   return `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`
 }

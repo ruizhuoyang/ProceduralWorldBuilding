@@ -85,8 +85,3 @@ export function computeEncounterOrbit(
   }
 }
 
-export function formatEta(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds < 0) return '—'
-  if (seconds < 10) return `~${seconds.toFixed(1)}s`
-  return `~${Math.round(seconds)}s`
-}

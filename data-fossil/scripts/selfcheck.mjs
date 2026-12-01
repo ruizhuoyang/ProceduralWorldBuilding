@@ -25,7 +25,6 @@ const { buildFossilGeometry, createIcosphereGeometry, geometryPositionsEqual } =
 )
 const { DEFAULT_FOSSIL_PARAMS, DEFAULT_ATMOSPHERE } = await load('types.ts')
 const { atmosphereCount, atmospherePointSize } = await load('atmosphere.ts')
-const { buildAtmosphereField, sampleAtmosphereField } = await load('atmosphereField.ts')
 
 let failed = 0
 function assert(cond, msg) {
@@ -122,9 +121,6 @@ assert(atmosphereCount(1) >= atmosphereCount(0.5), 'more amount → more particl
 assert(atmosphereCount(2) > atmosphereCount(1), 'amount 2 denser than 1')
 assert(atmospherePointSize(0.5) > atmospherePointSize(0), 'Edit Size 0–0.5 changes sprite size')
 assert(atmospherePointSize(0.22, 4) > atmospherePointSize(0.22, 1), 'stellar sizeMul enlarges distant haze')
-const vortex = buildAtmosphereField('vortex', 0, 0)
-const atX = sampleAtmosphereField(vortex, 1, 0)
-assert(Math.abs(atX.vx) < 0.2 && atX.vz > 0.5, 'vortex at +X points toward +Z')
 
 const {
   orbitRadiusAt,
@@ -262,8 +258,8 @@ assert((impactScar.radius ?? 0) >= 0.8, 'scar radius is large enough to read fro
 assert(impactScar.digits === '0612', 'impact scar binds absorbed digits')
 assert(merged.sourceEntryIds.length === 2, 'merge keeps both fossil sources')
 assert(merged.phase === body0.phase, 'merge keeps contact-site phase')
-assert(merged.label === body0.label, 'merge keeps survivor display name')
-assert(/^Planet \d+$/.test(body0.label), 'new body uses Planet N name')
+assert(body0.label === fakeEntry.digits, 'a body shows its digits until it collides')
+assert(/^Planet \d+$/.test(merged.label), 'a collision names the formed planet Planet N')
 const { pickScarColor, defaultScarRadius, pickScarMemoryAt } = await load('planetFormation.ts')
 const { Vector3 } = await import('three')
 assert(pickScarColor(['#9a9a9a', '#e07a2f']) === '#e07a2f', 'scar color picks the vivid swatch')

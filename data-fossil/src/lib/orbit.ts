@@ -192,11 +192,3 @@ export function orbitSpeedWithPace(semiMajor: number, pace: number): number {
   return orbitKeplerSpeed(semiMajor) * clamp(pace, ORBIT_PACE_MIN, ORBIT_PACE_MAX)
 }
 
-export function planetMeshSignature(entry: {
-  id: string
-  digits: string
-  seed: number
-  params: unknown
-}): string {
-  return `${entry.id}|${entry.digits}|${entry.seed}|${JSON.stringify(entry.params)}`
-}
