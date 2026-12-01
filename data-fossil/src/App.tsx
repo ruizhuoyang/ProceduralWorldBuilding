@@ -102,6 +102,8 @@ export default function App() {
   const [wireframe, setWireframe] = useState(false)
   const [showWorld, setShowWorld] = useState(true)
   const [showAxesGizmo, setShowAxesGizmo] = useState(true)
+  /** Toolbar Spin: off by default — View shows the planet still. */
+  const [spinning, setSpinning] = useState(false)
   const [showMapping, setShowMapping] = useState(false)
   const [viewportMode, setViewportMode] = useState<ViewportMode>('view')
   const [orbitSystem, setOrbitSystem] = useState(false)
@@ -549,8 +551,8 @@ export default function App() {
             onShowMappingChange={setShowMapping}
             particlesVisible={atmosphere.visible}
             onParticlesVisibleChange={(visible) => handleAtmosphereChange({ visible })}
-            particlesPlaying={atmosphere.playing}
-            onParticlesPlayingChange={(playing) => handleAtmosphereChange({ playing })}
+            spinning={spinning}
+            onSpinningChange={setSpinning}
             onResetView={() => canvasRef.current?.resetView()}
             debugOpen={debugOpen}
             onDebugOpenChange={setDebugOpen}
@@ -603,6 +605,7 @@ export default function App() {
           systemBodies={systemBodies}
           surfaceBody={focusSystemBody}
           memoryNote={draftMemoryNote}
+          spin={spinning}
           historyEntries={history}
           orbitSettings={orbitSettings}
           collideSelectMoverId={collideSelectMoverId}

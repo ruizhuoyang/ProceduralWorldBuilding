@@ -126,7 +126,8 @@ export const DEFAULT_ATMOSPHERE: AtmosphereParams = {
   color: '#ffffff',
   fieldMode: 'vortex',
   visible: false,
-  playing: false,
+  // Motion on by default: Show particles animates unless Atmosphere → Motion is turned off.
+  playing: true,
 }
 
 export const ATMO_AMOUNT_MIN = 0

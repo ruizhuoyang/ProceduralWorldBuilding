@@ -7,8 +7,9 @@ export type ViewportToolbarProps = {
   onShowMappingChange: (v: boolean) => void
   particlesVisible: boolean
   onParticlesVisibleChange: (v: boolean) => void
-  particlesPlaying: boolean
-  onParticlesPlayingChange: (v: boolean) => void
+  /** Planet turns on its axis (View shows it still unless this is on). */
+  spinning: boolean
+  onSpinningChange: (v: boolean) => void
   onResetView: () => void
   debugOpen: boolean
   onDebugOpenChange: (v: boolean) => void
@@ -21,8 +22,8 @@ export default function ViewportToolbar({
   onShowMappingChange,
   particlesVisible,
   onParticlesVisibleChange,
-  particlesPlaying,
-  onParticlesPlayingChange,
+  spinning,
+  onSpinningChange,
   onResetView,
   debugOpen,
   onDebugOpenChange,
@@ -79,7 +80,7 @@ export default function ViewportToolbar({
         type="button"
         className={`vp-tools__btn ${particlesVisible ? 'vp-tools__btn--on' : ''}`}
         aria-pressed={particlesVisible}
-        title={particlesVisible ? 'Hide particles' : 'Show particles'}
+        title={particlesVisible ? 'Hide particles' : 'Show particles (moves when Atmosphere → Motion is on)'}
         onClick={() => onParticlesVisibleChange(!particlesVisible)}
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
@@ -95,12 +96,12 @@ export default function ViewportToolbar({
 
       <button
         type="button"
-        className={`vp-tools__btn ${particlesPlaying ? 'vp-tools__btn--on' : ''}`}
-        aria-pressed={particlesPlaying}
-        title={particlesPlaying ? 'Pause particles' : 'Play particles'}
-        onClick={() => onParticlesPlayingChange(!particlesPlaying)}
+        className={`vp-tools__btn ${spinning ? 'vp-tools__btn--on' : ''}`}
+        aria-pressed={spinning}
+        title={spinning ? 'Stop spin' : 'Spin planet'}
+        onClick={() => onSpinningChange(!spinning)}
       >
-        {particlesPlaying ? (
+        {spinning ? (
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
             <path fill="currentColor" d="M7.4 5.5h3.2v13H7.4zM13.4 5.5h3.2v13h-3.2z" />
           </svg>
