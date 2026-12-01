@@ -131,8 +131,8 @@ export default function App() {
   const [wireframe, setWireframe] = useState(false)
   const [showWorld, setShowWorld] = useState(true)
   const [showAxesGizmo, setShowAxesGizmo] = useState(true)
-  /** Toolbar Spin: off by default — View shows the planet still. */
-  const [spinning, setSpinning] = useState(false)
+  /** Toolbar Spin: the planet turns when you enter; Edit holds it still for editing. */
+  const [spinning, setSpinning] = useState(true)
   const [showMapping, setShowMapping] = useState(false)
   const [viewportMode, setViewportMode] = useState<ViewportMode>('view')
   const [orbitSystem, setOrbitSystem] = useState(false)
@@ -284,6 +284,7 @@ export default function App() {
   const setMode = (mode: ViewportMode) => {
     setViewportMode(mode)
     if (mode === 'edit') {
+      setSpinning(false)
       setOrbitSystem(false)
       setInteriorView(false)
       setSurfaceView(false)
@@ -680,7 +681,15 @@ export default function App() {
   )
 
   if (!inProject) {
-    return <HomePage onEnter={() => setInProject(true)} />
+    return (
+      <HomePage
+        onEnter={() => {
+          // Entering spins the planet, unless you come back into Edit (held still there).
+          setSpinning(viewportMode !== 'edit')
+          setInProject(true)
+        }}
+      />
+    )
   }
 
   return (
