@@ -1,0 +1,153 @@
+/* Rules & parameters overlay — same instrument look as the debug panel (mono, cyan line). */
+.rules {
+  --rules-mono: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+  position: absolute;
+  top: 4.6rem;
+  right: 1.35rem;
+  z-index: 5;
+  width: 21rem;
+  max-height: calc(100% - 10rem);
+  overflow-y: auto;
+  padding: 0.7rem 0.85rem 0.8rem;
+  font-family: var(--rules-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text);
+  background: rgba(8, 10, 14, 0.82);
+  border: 1px solid rgba(120, 200, 210, 0.35);
+  border-radius: 3px;
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+/* Edit palette is on the right: sit just left of it (and of the edit tools column). */
+.rules--edit {
+  right: calc(1.35rem + min(300px, 100% - 2.7rem) + 3.8rem);
+}
+
+.rules__head {
+  margin-bottom: 0.55rem;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(140, 215, 225);
+}
+
+.rules__steps {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+}
+
+.rules__steps li {
+  position: relative;
+  display: grid;
+  gap: 0.18rem;
+  padding-left: 1.35rem;
+  counter-increment: rule;
+}
+
+.rules__steps li::before {
+  content: counter(rule);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.95rem;
+  height: 0.95rem;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  color: rgb(8, 10, 14);
+  background: rgb(120, 200, 210);
+  border-radius: 50%;
+}
+
+.rules__k {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(140, 215, 225, 0.85);
+}
+
+.rules__steps code {
+  font-family: var(--rules-mono);
+  font-size: 11px;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.rules__op {
+  color: var(--text-faint);
+}
+
+.rules__note {
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.rules__off {
+  color: var(--text-faint) !important;
+}
+
+.rules__dim {
+  opacity: 0.55;
+}
+
+.rules__formula span {
+  white-space: normal;
+}
+
+.rules__digits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.3rem;
+  margin: 0.1rem 0;
+}
+
+.rules__digit {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0.9rem;
+}
+
+.rules__digit b {
+  font-weight: 600;
+  color: #e0a050;
+}
+
+.rules__digit i {
+  display: block;
+  width: 0.55rem;
+  background: #e0a050;
+  border-radius: 1px;
+  opacity: 0.85;
+}
+
+.rules__swatches {
+  display: flex;
+  gap: 3px;
+}
+
+.rules__swatches span {
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+}
+
+@media (max-width: 800px) {
+  .rules,
+  .rules--edit {
+    top: auto;
+    right: 1rem;
+    bottom: 5rem;
+    width: min(21rem, calc(100% - 2rem));
+    max-height: 45%;
+  }
+}

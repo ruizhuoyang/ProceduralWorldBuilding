@@ -143,6 +143,33 @@ export default function DebugPanel({
       </section>
 
       <section className="debug-panel__section">
+        <h3>Procedural content</h3>
+        <Toggle
+          label="Rules & parameters"
+          hint="digits → seed → bumps, field formula, sites"
+          on={settings.rules}
+          onToggle={() => onChange({ rules: !settings.rules })}
+        />
+        <Toggle
+          label="Structure"
+          hint="digit centres, landform sites, Voronoi cells (with cracks on)"
+          on={settings.structure}
+          onToggle={() => onChange({ structure: !settings.structure })}
+        />
+        {settings.structure ? (
+          <ul className="debug-panel__legend">
+            <li><i style={{ background: '#e0a050' }} />digit centre + falloff</li>
+            <li><i style={{ background: '#ff7a45' }} />volcano</li>
+            <li><i style={{ background: '#5fb0ff' }} />basin</li>
+            <li><i style={{ background: '#c46fd0' }} />cave</li>
+            <li><i style={{ background: '#9be27a' }} />ridge spine</li>
+            <li><i style={{ background: '#1fd8f0' }} />rift cells (shatter lines)</li>
+            <li><i style={{ background: '#3f8f9c' }} />plate cells</li>
+          </ul>
+        ) : null}
+      </section>
+
+      <section className="debug-panel__section">
         <h3>Simulation · logic</h3>
         <Toggle
           label="Collision radii"

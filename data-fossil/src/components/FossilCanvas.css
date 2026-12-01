@@ -517,3 +517,20 @@
   border-color: var(--accent-line);
   background: var(--glass-strong);
 }
+
+/* Debug · Structure: digit value at each bump centre. */
+.structure-label {
+  font-family: 'IBM Plex Mono', Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 2px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.structure-label--digit {
+  color: #1a1107;
+  background: #e0a050;
+}
