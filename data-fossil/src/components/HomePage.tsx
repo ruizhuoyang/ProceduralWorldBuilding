@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import HomeHeroCanvas from './HomeHeroCanvas'
 import './HomePage.css'
+import shapeImg from '../assets/about/shape.webp'
+import surfaceImg from '../assets/about/surface.webp'
+import stellarImg from '../assets/about/stellar.webp'
+import crackImg from '../assets/about/crack.webp'
 
 type Props = {
   onEnter: () => void
@@ -14,7 +18,7 @@ const ABOUT = [
 ]
 
 /** How a fossil is generated, step by step. */
-const BUILD: { title: string; text: string }[] = [
+const BUILD: { title: string; text: string; img?: string; alt?: string }[] = [
   {
     title: 'Digits → seed',
     text: 'Your number is hashed into a seed. Every random choice after that comes from it, so the same digits always grow the same stone.',
@@ -22,10 +26,14 @@ const BUILD: { title: string; text: string }[] = [
   {
     title: 'Shape',
     text: 'An icosphere is pushed in and out by 3D fBm noise, a bump for each digit and fine grain. Landform layers (volcano, basin, cave, mountain ridge) are scattered over it as shaped kernels.',
+    img: shapeImg,
+    alt: 'The same stone without landforms, and with volcano, basin, cave and ridge layers',
   },
   {
     title: 'Surface',
     text: 'A GLSL shader paints the stone from 3D noise and height: a colour palette that changes with altitude, plus six materials (metal, rock, liquid, crystal, ice, gas giant with flowing bands).',
+    img: surfaceImg,
+    alt: 'The six materials: metal, rock, liquid, crystal, ice and gas giant',
   },
   {
     title: 'Atmosphere & surface walk',
@@ -38,10 +46,14 @@ const BUILD: { title: string; text: string }[] = [
   {
     title: 'Stellar systems',
     text: 'Fossils orbit a star on their own tracks. When two collide, they merge into a planet that carries an impact imprint. You can build several star systems and fly between them.',
+    img: stellarImg,
+    alt: 'Fossils on their orbits around a star',
   },
   {
     title: 'Crack & shatter',
     text: 'The crust breaks along a Voronoi diagram: wide glowing rifts, with finer cracks branching off them. Then the stone splits into real chunks along the rifts and drifts apart.',
+    img: crackImg,
+    alt: 'The stone cracked along glowing rifts, then shattered into chunks',
   },
   {
     title: 'Memory',
@@ -194,9 +206,20 @@ export default function HomePage({ onEnter }: Props) {
               </h3>
               <ol className="home__about-steps">
                 {BUILD.map((step) => (
-                  <li key={step.title}>
+                  <li key={step.title} className={step.img ? 'has-img' : undefined}>
                     <span className="home__about-step-title">{step.title}</span>
                     <span className="home__about-step-text">{step.text}</span>
+                    {step.img ? (
+                      <img
+                        className="home__about-step-img"
+                        src={step.img}
+                        alt={step.alt ?? ''}
+                        width={960}
+                        height={540}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ol>
