@@ -203,6 +203,108 @@
   margin-top: 1.35rem;
 }
 
+/* About: build pipeline + course map */
+.home__about-section {
+  margin-top: 2.6rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--border-soft, rgba(255, 255, 255, 0.08));
+}
+
+.home__about-subhead {
+  margin: 0 0 1.1rem;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent, #d99a4e);
+}
+
+.home__about-note {
+  margin: 0 0 1.1rem;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-muted, #6a6762);
+}
+
+.home__about-steps {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.home__about-steps li {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  padding-left: 2.1rem;
+  counter-increment: step;
+}
+
+.home__about-steps li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.05rem;
+  font-family: 'IBM Plex Mono', Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--text-faint, #716858);
+}
+
+.home__about-step-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text, #ece4d6);
+}
+
+.home__about-step-text {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-muted, #a89d8c);
+}
+
+.home__about-course {
+  display: grid;
+  gap: 0.95rem;
+  margin: 0;
+}
+
+.home__about-course-row {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.home__about-course-row dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+
+.home__about-class {
+  font-family: 'IBM Plex Mono', Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--accent-hot, #eab06a);
+  white-space: nowrap;
+}
+
+.home__about-topic {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text, #ece4d6);
+}
+
+.home__about-course-row dd {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-muted, #a89d8c);
+}
+
 @media (max-width: 820px) {
   .home {
     grid-template-columns: 1fr;
