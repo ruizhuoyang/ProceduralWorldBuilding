@@ -63,6 +63,11 @@ import { createMistRibbons, disposeMistRibbons, stepMistRibbons, type MistRibbon
 import { disposeImpactSplash, stepImpactSplash, type ImpactSplash } from '../lib/impactSplash'
 import {
   createDistantSystems,
+  flushSpareSolars,
+  handoffKey,
+  stashSpareSolar,
+  takeDistantSolar,
+  tickDistantSystems,
   disposeDistantSystems,
   setDistantSystemsVisible,
   stepDistantSystems,
@@ -181,6 +186,8 @@ type FossilCanvasProps = {
   systemBodies: SystemBody[]
   /** System body for Surface / Interior when set; otherwise studio rock. */
   surfaceBody: SystemBody | null
+  /** Saved planet shown on the single-planet stage instead of the digits fossil. */
+  studioPlanet?: SystemBody | null
   /** The studio fossil's memory note (its origin landmark on the surface walk). */
   memoryNote?: string
   /** Toolbar Spin: the planet turns on its axis (View no longer spins by itself). */
@@ -295,6 +302,8 @@ type SceneBag = {
   } | null
   /** Arrived at another system: recentre on it in the same commit that swaps it in. */
   pendingRecenter: THREE.Vector3 | null
+  /** handoffKey of the bodies the active solar was built from (system switch hand-over). */
+  solarHandoffKey: string
   /** Top-bar Cracks: seconds since the stone started cracking, and its shattered pieces. */
   crackClock: number
   shatter: Shatter | null
@@ -1658,6 +1667,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     surfaceView,
     systemBodies,
     surfaceBody,
+    studioPlanet = null,
     memoryNote = '',
     spin = false,
     starKind = 'yellow',
@@ -1693,6 +1703,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
   const surfaceViewRef = useRef(surfaceView)
   const systemBodiesRef = useRef(systemBodies)
   const surfaceBodyRef = useRef(surfaceBody)
+  const studioPlanetRef = useRef(studioPlanet)
   const memoryNoteRef = useRef(memoryNote)
   memoryNoteRef.current = memoryNote
   const spinRef = useRef(spin)
@@ -1779,6 +1790,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     const bag = bagRef.current
     if (!bag) return
     applyAtmosphereState(bag, atmosphere, wireframeRef.current)
+    for (const e of bag.distant.entries) setSolarAtmosphereState(e.solar, atmosphere.visible, wireframeRef.current)
     if (bag.orbitSystem) {
       setSolarAtmosphereState(bag.solar, atmosphere.visible, wireframeRef.current)
       return
@@ -2201,6 +2213,7 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       distant: createDistantSystems(),
       systemFly: null,
       pendingRecenter: null,
+      solarHandoffKey: '',
       crackClock: 0,
       shatter: null,
       structure: null,
@@ -2251,7 +2264,8 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     const rebuild = () => {
       // Surface / Interior of a system body uses that planet's formed mesh + scars.
       const focus =
-        bag.surfaceView || bag.interiorView ? surfaceBodyRef.current : null
+        (bag.surfaceView || bag.interiorView ? surfaceBodyRef.current : null) ??
+        (bag.orbitSystem ? null : studioPlanetRef.current)
       if (focus) {
         // Surface walk gets a dense mesh with impact craters carved in; interior keeps the planet mesh.
         const built = buildFormedPlanetGeometry(
@@ -2347,17 +2361,30 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
         bag.accretion = null
       }
       const phases = captureSolarPhases(bag.solar)
-      clearSolar(bag)
+      if (bag.solar && bag.orbitSystem && bag.solarHandoffKey) {
+        // Maybe a system switch: the system being left lives on as a distant one (adopted in
+        // syncDistantSystems; otherwise disposed next frame).
+        stashSpareSolar(bag.distant, bag.solarHandoffKey, bag.solar)
+        bag.solar = null
+      } else {
+        clearSolar(bag)
+      }
       bag.solarMeshKey = ''
+      bag.solarHandoffKey = ''
       if (!bag.orbitSystem) return
       const bodies = systemBodiesRef.current.map((body) =>
         typeof phases[body.id] === 'number' ? { ...body, phase: phases[body.id]! } : body,
       )
-      const solar = createSolarSystem(bodies, orbitSettingsRef.current)
-      applySolarPhases(solar, phases)
+      const handoff = handoffKey(systemBodiesRef.current)
+      // Arriving in a system seen from afar: carry on with its live planets (no rebuild, no pop).
+      const taken = takeDistantSolar(bag.distant, handoff)
+      const solar = taken ?? createSolarSystem(bodies, orbitSettingsRef.current)
+      if (taken) syncSolarOrbits(solar, systemBodiesRef.current, orbitSettingsRef.current)
+      else applySolarPhases(solar, phases)
       setSolarStarKind(solar, starKindRef.current)
       bag.solar = solar
       bag.solarMeshKey = systemMeshKey(bodies)
+      bag.solarHandoffKey = handoff
       bag.scene.add(solar.root)
       setSolarSystemWireframe(solar, wireframeRef.current)
       setSolarAtmosphereState(solar, atmosphereRef.current.visible, wireframeRef.current)
@@ -2632,7 +2659,11 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       // Floating near-field stars: single-planet views only (the system has its own scale).
       bag.spaceDust.points.visible = !bag.orbitSystem && !bag.surfaceView
       setDistantSystemsVisible(bag.distant, bag.orbitSystem)
-      if (bag.orbitSystem) stepDistantSystems(bag.distant, bag.camera)
+      flushSpareSolars(bag.distant)
+      if (bag.orbitSystem) {
+        stepDistantSystems(bag.distant, bag.camera)
+        tickDistantSystems(bag.distant, dt, orbitSettingsRef.current.playing, bag.atmospherePlaying)
+      }
       stepSystemFly(bag, dt, (id) => onSwitchSystemRef.current?.(id))
       if (bag.spaceDust.points.visible) stepSpaceDust(bag.spaceDust, dt, bag.camera, container.clientHeight)
       setSolarStarKind(bag.solar, starKindRef.current)
@@ -2936,12 +2967,24 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
     if (!bag?.orbitSystem) bag?.rebuild?.()
   }, [revision])
 
+  // A saved planet put on (or taken off) the single-planet stage.
+  useEffect(() => {
+    if (studioPlanetRef.current === studioPlanet) return
+    studioPlanetRef.current = studioPlanet
+    const bag = bagRef.current as (SceneBag & { rebuild?: () => void }) | null
+    if (bag && !bag.orbitSystem) bag.rebuild?.()
+  }, [studioPlanet])
+
   useEffect(() => {
     const bag = bagRef.current
     if (!bag) return
     bag.material.wireframe = wireframe
     bag.heatmapMaterial.wireframe = wireframe
     setSolarSystemWireframe(bag.solar, wireframe)
+    for (const e of bag.distant.entries) {
+      setSolarSystemWireframe(e.solar, wireframe)
+      setSolarAtmosphereState(e.solar, atmosphereRef.current.visible, wireframe)
+    }
     syncAtmosphere(bag, wireframe)
     if (bag.orbitSystem) {
       setSolarAtmosphereState(bag.solar, atmosphereRef.current.visible, wireframe)
@@ -3018,12 +3061,15 @@ const FossilCanvas = forwardRef<FossilCanvasHandle, FossilCanvasProps>(function 
       bag.controls.update()
       bag.pendingRecenter = null
     }
-    syncDistantSystems(bag.distant, otherSystems)
+    syncDistantSystems(bag.distant, otherSystems, orbitSettingsRef.current, (solar) => {
+      setSolarSystemWireframe(solar, wireframeRef.current)
+      setSolarAtmosphereState(solar, atmosphereRef.current.visible, wireframeRef.current)
+    })
     bag.distant.onPick = (id) => {
       const sys = otherSystemsRef.current.find((x) => x.id === id)
       if (sys) startSystemFly(bag, new THREE.Vector3(...sys.offset), 7.5, id)
     }
-  }, [otherSystems])
+  }, [otherSystems, orbitSettings])
 
   // Click a star (this system's dwarf, or a far one) to zoom in on it. Screen-space pick, so the
   // small glows are easy to hit; a drag (orbiting the camera) never counts as a click.

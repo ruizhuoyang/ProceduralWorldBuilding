@@ -10,10 +10,10 @@ This repository is not a single app. It holds two independent projects:
 1. **Procedural World** (course) — the in-class world, built one class at a time. *How far can a few equations go toward a believable landscape?*
 2. **Data Fossil** (final) — a number you care about becomes a digital rock, then a planet with its own surface, interior and orbit. *What survives of a piece of data once its meaning has faded?*
 
-| Project | Live | README |
-|---------|------|--------|
+| Project                       | Live                                           | README                                           |
+| ----------------------------- | ---------------------------------------------- | ------------------------------------------------ |
 | **Procedural World** (course) | https://procedural-world-buildin-f602c.web.app | [my-react-app/README.md](my-react-app/README.md) |
-| **Data Fossil** (final) | https://pwb-data-fossil.web.app | [data-fossil/README.md](data-fossil/README.md) |
+| **Data Fossil** (final)       | https://pwb-data-fossil.web.app                | [data-fossil/README.md](data-fossil/README.md)   |
 
 ---
 

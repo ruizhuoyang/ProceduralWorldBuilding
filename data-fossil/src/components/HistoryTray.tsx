@@ -13,6 +13,8 @@ type HistoryTrayProps = {
   planets?: Array<{ id: string; label: string; thumb: string }>
   onSelectPlanet?: (id: string) => void
   onDeletePlanet?: (id: string) => void
+  /** Saved planet currently shown on the stage (single-planet view). */
+  selectedPlanetId?: string | null
 }
 
 export default function HistoryTray({
@@ -25,6 +27,7 @@ export default function HistoryTray({
   planets = [],
   onSelectPlanet,
   onDeletePlanet,
+  selectedPlanetId = null,
 }: HistoryTrayProps) {
   if (entries.length === 0 && planets.length === 0) return null
 
@@ -33,7 +36,7 @@ export default function HistoryTray({
       className={`history-tray${formationMode ? ' history-tray--formation' : ''}`}
       aria-label={formationMode ? 'Saved fossils for planet formation' : 'Saved fossils'}
     >
-      {formationMode && planets.length > 0 ? (
+      {planets.length > 0 ? (
         <>
           <p className="history-tray__caption">Saved planets</p>
           <ul className="history-tray__list history-tray__list--planets">
@@ -41,8 +44,10 @@ export default function HistoryTray({
               <li key={p.id} className="history-tray__cell">
                 <button
                   type="button"
-                  className="history-tray__item history-tray__item--planet"
-                  title={`Add ${p.label} back to the system`}
+                  className={`history-tray__item history-tray__item--planet${
+                    selectedPlanetId === p.id ? ' history-tray__item--selected' : ''
+                  }`}
+                  title={formationMode ? `Add ${p.label} back to the system` : `View ${p.label}`}
                   disabled={disabled}
                   onClick={() => onSelectPlanet?.(p.id)}
                 >
@@ -66,8 +71,8 @@ export default function HistoryTray({
           </ul>
         </>
       ) : null}
-      {formationMode && entries.length > 0 ? (
-        <p className="history-tray__caption">Add to system</p>
+      {entries.length > 0 && (formationMode || planets.length > 0) ? (
+        <p className="history-tray__caption">{formationMode ? 'Add to system' : 'Saved fossils'}</p>
       ) : null}
       <ul className="history-tray__list">
         {entries.map((entry) => {

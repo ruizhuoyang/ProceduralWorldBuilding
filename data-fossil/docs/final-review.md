@@ -15,16 +15,16 @@
 - [x] 确认所有改动都已 commit（当前工作区是干净的）。
 - [x] 部署到线上：在 `data-fossil` 目录运行 `npm run build`，再运行 `firebase deploy --only hosting`。
 - [x] 打开 https://pwb-data-fossil.web.app 自己走一遍：首页 → About（看 4 张配图都显示）→ Enter → Edit → View → Debug layers（Rules & parameters、Structure 都能打开）→ Crack & shatter → Stellar system。
-- [ ] （可选）之前有一次提交里带进了 `tmp-cracked.png`（约 2.9 MB）。如果在意仓库体积，可以在 push 之前把那次提交改写掉；不在意就忽略。
+- [x] （可选）之前有一次提交里带进了 `tmp-cracked.png`（约 2.9 MB）。如果在意仓库体积，可以在 push 之前把那次提交改写掉；不在意就忽略。
 
 ### 第 1 步｜选定“主角化石”，全片只用这一块（约 30 分钟）
 
 外部评审最容易迷路的地方，是每个画面都是不同的石头。全片只跟着**一块化石**走，故事就清楚了。
 
-- [ ] 选一个**有意义的数字**作为主角，例如一个日期（`20240816`）或门牌号。数字位数多一点（6–8 位），数字凸起会更明显。
-- [ ] 写好这块化石的 **Memory note**（一句话，例如 *"The day we moved out of the old apartment."*）。这句话会在最后的地表行走里被“读出来”。
-- [ ] 在 Edit 里调好它的外观（见第 2 步），点 **Save** 存进左下角的化石托盘。
-- [ ] 再准备 **2–3 块配角化石**（不同数字、不同材质），也 Save，用来放进恒星系统里撞击。
+- [x] 选一个**有意义的数字**作为主角，例如一个日期（`20240816`）或门牌号。数字位数多一点（6–8 位），数字凸起会更明显。
+- [x] 写好这块化石的 **Memory note**（一句话，例如 *"The day we moved out of the old apartment."*）。这句话会在最后的地表行走里被“读出来”。
+- [x] 在 Edit 里调好它的外观（见第 2 步），点 **Save** 存进左下角的化石托盘。
+- [x] 再准备 **2–3 块配角化石**（不同数字、不同材质），也 Save，用来放进恒星系统里撞击。
 
 ### 第 2 步｜视觉打磨：让画面本身会说话（约 1–2 小时）
 
@@ -43,23 +43,23 @@
 
 按下面的**镜头表**录（编号对应第二部分文字稿）：
 
-| 镜头 | 时长 | 在网页上具体做什么 |
-|---|---|---|
-| **A1** | 8 秒 | 首页，主石头在旋转。鼠标停在 Enter 上，不点。 |
-| **A2** | 10 秒 | 进入 Edit，在 Digits 里**逐位输入**主角数字，点 Generate，石头变形。 |
-| **A3** | 8 秒 | 在 Memory note 输入那句话 → Save，化石出现在左下托盘。 |
-| **B1** | 15 秒 | 打开 Debug layers → **Rules & parameters**。镜头停在第 1 条（digits → seed）。再改一位数字，展示 seed 和整块石头一起改变；然后改回来。 |
-| **B2** | 15 秒 | Debug layers → **Structure**（只看金色的数字标记）。镜头转一圈，让每个数字对应的凸起都能看到。 |
-| **B3** | 15 秒 | **Timelapse build**：石头按顺序叠加 digit → fBm → landforms → grain。再切 **Heatmap = Dominant**，石头按“哪一项塑造了这里”上色。 |
-| **B4** | 12 秒 | Edit 里依次打开 Volcano、Mountain ridge（Structure 仍然开着，能看到圆环和山脊线跟着出现）。 |
-| **B5** | 12 秒 | 依次点 6 个材质球（Metal → Rock → Liquid → Crystal → Ice → Gas giant），最后回到主角材质。可以顺带开一下 **Wireframe** 1 秒。 |
-| **B6** | 10 秒 | 打开 **Show particles**（Atmosphere Motion 开着），粒子沿着矢量场流动。 |
-| **B7** | 10 秒 | 点右下 **Interior**：剖面图 → 分层 → 点一层展开成完整球体。 |
+| 镜头     | 时长   | 在网页上具体做什么                                                                                                                                |
+| ------ | ---- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **A1** | 8 秒  | 首页，主石头在旋转。鼠标停在 Enter 上，不点。                                                                                                               |
+| **A2** | 10 秒 | 进入 Edit，在 Digits 里**逐位输入**主角数字，点 Generate，石头变形。                                                                                          |
+| **A3** | 8 秒  | 在 Memory note 输入那句话 → Save，化石出现在左下托盘。                                                                                                    |
+| **B1** | 15 秒 | 打开 Debug layers → **Rules & parameters**。镜头停在第 1 条（digits → seed）。再改一位数字，展示 seed 和整块石头一起改变；然后改回来。                                        |
+| **B2** | 15 秒 | Debug layers → **Structure**（只看金色的数字标记）。镜头转一圈，让每个数字对应的凸起都能看到。                                                                            |
+| **B3** | 15 秒 | **Timelapse build**：石头按顺序叠加 digit → fBm → landforms → grain。再切 **Heatmap = Dominant**，石头按“哪一项塑造了这里”上色。                                   |
+| **B4** | 12 秒 | Edit 里依次打开 Volcano、Mountain ridge（Structure 仍然开着，能看到圆环和山脊线跟着出现）。                                                                         |
+| **B5** | 12 秒 | 依次点 6 个材质球（Metal → Rock → Liquid → Crystal → Ice → Gas giant），最后回到主角材质。可以顺带开一下 **Wireframe** 1 秒。                                        |
+| **B6** | 10 秒 | 打开 **Show particles**（Atmosphere Motion 开着），粒子沿着矢量场流动。                                                                                   |
+| **B7** | 10 秒 | 点右下 **Interior**：剖面图 → 分层 → 点一层展开成完整球体。                                                                                                  |
 | **B8** | 15 秒 | 进入 **Stellar system**，放入主角 + 2 个配角。打开 Debug 的 **Collision radii** 和 **Event log**，用 **Collide with…** 让两颗相撞，拍下陨石撞击飞溅和日志里出现的 HIT / Merge。 |
-| **B9** | 15 秒 | 回到主角单体视图，Structure 开着 → 点 **Crack & shatter**：先出现青色 Voronoi 格子 → 沿着格子裂开 → 碎裂散开。 |
-| **C1** | 15 秒 | （关掉所有 Debug）恒星系统全景，点另一个星系的名字飞过去，再飞回来。 |
-| **C2** | 25 秒 | 点撞击后形成的行星 → **Surface**：在地表行走，跟着雾带找到印记，点击 → 烟柱升起、弹出记忆卡片，读出 Memory note。 |
-| **C3** | 15 秒 | 回到主角化石，Crack & shatter 碎裂散开 → 再点一次复原。作为结尾画面停 3 秒。 |
+| **B9** | 15 秒 | 回到主角单体视图，Structure 开着 → 点 **Crack & shatter**：先出现青色 Voronoi 格子 → 沿着格子裂开 → 碎裂散开。                                                          |
+| **C1** | 15 秒 | （关掉所有 Debug）恒星系统全景，点另一个星系的名字飞过去，再飞回来。                                                                                                    |
+| **C2** | 25 秒 | 点撞击后形成的行星 → **Surface**：在地表行走，跟着雾带找到印记，点击 → 烟柱升起、弹出记忆卡片，读出 Memory note。                                                                  |
+| **C3** | 15 秒 | 回到主角化石，Crack & shatter 碎裂散开 → 再点一次复原。作为结尾画面停 3 秒。                                                                                        |
 
 录制小技巧：
 - 每个镜头**开始前停 1 秒、结束后停 1 秒**，剪辑时好裁。
@@ -132,7 +132,12 @@
 **B1 · Seed (0:30–0:45)**
 **CAPTION:** `DOC 02 · Debug — Rules & parameters`
 **VO:**
-> Everything starts from the digits. They are hashed into a single seed, and every random decision reads from it — so the same number always grows the same stone. Change one digit, and the whole stone changes.
+> Everything starts from the digits. They are hashed into a single seed, and every random decision reads from it — so the same n umber always grows the same stone. Change one digit, and the whole stone changes.
+
+**B2b · Mapping (≈8s)**  
+**CAPTION:** `Show mapping · Digit → place`  
+**VO:**  
+Show mapping labels each digit: where it sits on the stone, and how far it pushed. The number stays readable in the rock.
 
 **B2 · Digit bumps (0:45–1:00)**
 **CAPTION:** `DOC 02 · Debug — Structure`
@@ -144,20 +149,34 @@
 **VO:**
 > The surface is one radius function, built in layers: digit bumps, then fractal noise, then landforms, then fine grain. The heatmap shows which layer shaped each point.
 
-**B4 · Landforms (1:15–1:27)**
-**CAPTION:** `PCG 02 · Density & CSG  ·  PCG 04 · Distributions`
-**VO:**
-> Volcanoes, basins, caves and mountain ridges are scattered over the surface by count and clustering, then added or carved into the shape.
-
-**B5 · Shaders (1:27–1:39)**
+**B4 · Shaders (1:27–1:39)**
 **CAPTION:** `PCG 03 · Shaders`
 **VO:**
 > A custom GLSL shader paints the stone from 3D noise and height, with six material classes — from metal to a gas giant with flowing bands.
 
-**B6 + B7 · Particles & interior (1:39–1:59)**
-**CAPTION:** `PCG 04 · Vector fields & particles`, then `Exploded view`
+**B4b · Shape controls (≈15 s)**  
+**CAPTION:** `Edit · Shape`  
 **VO:**
-> The atmosphere drifts through a curl-noise vector field. Inside, crust, mantle and core follow the terrain above them, and each layer can be pulled out and opened.
+> Every layer is exposed as a slider. Under Shape, noise strength, scale and octaves set how rough the fractal noise is; digit strength sets how hard the digits push the surface, and resolution sets the mesh detail. 
+> 
+**B5 · Landforms (1:15–1:27)**
+**CAPTION:** `PCG 02 · Density & CSG  ·  PCG 04 · Distributions`
+**VO:**
+> Volcanoes, basins, caves and mountain ridges are scattered over the surface by count and clustering, then added or carved into the shape.
+
+**B4b · Appearance controls (≈15 s)**  
+**CAPTION:** `Edit · Appearance`  
+> Under Appearance, each stone color is pinned to an altitude, so the shader blends a gradient from the lowest valleys to the highest peaks. Height tint and surface grain then add shading and fine texture.
+
+
+**B6 + B7 · Particles & interior (1:39–1:59)**
+**CAPTION:** `PCG 04 · Vector fields & particles`
+**VO:**
+> B6b
+> The atmosphere is a particle haze moved by a vector field: curl noise pulls it into filaments, and you choose how it drifts: a spinning vortex, free-swirling curl noise, or a steady wind.
+
+**B7 · Exploded view**
+>Inside, crust, mantle and core follow the terrain above them, and each layer can be pulled out and opened.
 
 **B8 · Collisions (1:59–2:14)**
 **CAPTION:** `DOC 02 · Debug — Collision radii & event log`

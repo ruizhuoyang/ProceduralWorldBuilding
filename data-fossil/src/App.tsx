@@ -169,6 +169,9 @@ export default function App() {
     })
   }
   const savedSignatures = new Set(savedPlanets.map((p) => p.signature))
+  /** Saved planet shown on the single-planet stage in View (instead of the digits fossil). */
+  const [viewedPlanetId, setViewedPlanetId] = useState<string | null>(null)
+  const viewedPlanet = savedPlanets.find((p) => p.id === viewedPlanetId) ?? null
   const [selectedBodyId, setSelectedBodyId] = useState<string | null>(null)
   /** First body chosen for Collide with… — waiting for a scene/list target click. */
   const [collideSelectMoverId, setCollideSelectMoverId] = useState<string | null>(null)
@@ -243,6 +246,7 @@ export default function App() {
         name: s.name,
         star: s.star,
         offset: [s.pos[0] - here[0], s.pos[1] - here[1], s.pos[2] - here[2]] as [number, number, number],
+        bodies: s.bodies,
       }))
   }, [systems, activeSystem])
   /** Chip click: fly the camera there (it switches on arrival); switch at once outside the system view. */
@@ -285,6 +289,7 @@ export default function App() {
     setViewportMode(mode)
     if (mode === 'edit') {
       setSpinning(false)
+      setViewedPlanetId(null)
       setOrbitSystem(false)
       setInteriorView(false)
       setSurfaceView(false)
@@ -295,6 +300,7 @@ export default function App() {
 
   useEffect(() => {
     if (!orbitSystem) setCollideSelectMoverId(null)
+    else setViewedPlanetId(null)
   }, [orbitSystem])
 
   useEffect(() => {
@@ -467,6 +473,7 @@ export default function App() {
   }
 
   const handleSelectHistory = (entry: FossilHistoryEntry) => {
+    setViewedPlanetId(null)
     setDraftDigits(entry.digits)
     setDraftMemoryNote(normalizeMemoryNote(entry.memoryNote))
     setAppliedDigits(entry.digits)
@@ -659,13 +666,17 @@ export default function App() {
   const canOpenOrbit = history.length > 0 || systemBodies.length > 0 || orbitSystem
   const canViewSystemSurface = systemBodies.length > 0
   const focusSystemBody =
-    canViewSystemSurface && (surfaceView || interiorView) ? selectedBody : null
+    surfaceView || interiorView
+      ? (viewedPlanet?.body ?? (canViewSystemSurface ? selectedBody : null))
+      : null
   const viewTitle =
     focusSystemBody && surfaceView
       ? `${focusSystemBody.label} · Surface`
       : focusSystemBody && interiorView
         ? `${focusSystemBody.label} · Interior`
-        : 'Data Fossil'
+        : viewedPlanet && isView && !orbitSystem
+          ? viewedPlanet.label
+          : 'Data Fossil'
 
   const handleRemoveBody = useCallback(
     (id: string) => {
@@ -778,6 +789,7 @@ export default function App() {
           surfaceView={surfaceView && isView}
           systemBodies={systemBodies}
           surfaceBody={focusSystemBody}
+          studioPlanet={isView && !orbitSystem ? (viewedPlanet?.body ?? null) : null}
           memoryNote={draftMemoryNote}
           spin={spinning}
           cracks={cracks}
@@ -999,12 +1011,23 @@ export default function App() {
             onDelete={handleDeleteHistory}
             formationMode={orbitSystem}
             selectedId={null}
-            planets={orbitSystem ? savedPlanets : []}
+            planets={savedPlanets}
+            selectedPlanetId={orbitSystem ? null : viewedPlanetId}
             onSelectPlanet={(id) => {
               const sp = savedPlanets.find((p) => p.id === id)
-              if (sp) handleAddSavedPlanet(sp)
+              if (!sp) return
+              if (orbitSystem) {
+                handleAddSavedPlanet(sp)
+                return
+              }
+              // Single-planet stage: show the saved planet itself (cracks, spin, interior all apply).
+              if (isEdit) setMode('view')
+              setViewedPlanetId(sp.id)
             }}
-            onDeletePlanet={(id) => setSavedPlanets((prev) => prev.filter((p) => p.id !== id))}
+            onDeletePlanet={(id) => {
+              if (id === viewedPlanetId) setViewedPlanetId(null)
+              setSavedPlanets((prev) => prev.filter((p) => p.id !== id))
+            }}
           />
         )}
       </main>
