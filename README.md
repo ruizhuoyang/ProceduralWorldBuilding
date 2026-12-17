@@ -24,13 +24,9 @@ pwb_class_01/
 ├── my-react-app/          Course app: Class 01–06 world (Vite + React + Three.js)
 ├── data-fossil/           Final project: Data Fossil (Vite + React + Three.js + Firebase)
 │   └── docs/assets/       Screenshots used in its README
-├── Tutorials/             Class notes, one folder per class
-│   ├── Class-01-Terminal/
-│   ├── Class-02-Node-React-TypeScript/
-│   ├── Class-03-Noise/
-│   ├── Class-04-Voxel/
-│   ├── Class-05-Shader/
-│   └── Class-06-Distributions/
+├── Tutorials/             Study notes, one folder per project
+│   ├── Procedural-World/  Course: Class 01–06, one folder per class
+│   └── Data-Fossil/       Final: how each class technique is used, one folder per class
 └── README.md              This page
 ```
 
@@ -38,7 +34,7 @@ pwb_class_01/
 |------|------------|
 | `my-react-app/` | **Procedural World** — the course app. 2D terrain, 3D world, voxel terrain and water shaders, one view per class. |
 | `data-fossil/` | **Data Fossil** — the final project. Digits → rock → planet, with surface walk, anatomy interior and a stellar system. |
-| `Tutorials/` | Class 01–06 notes: what each class covered and how it maps onto the course app. Start at [Tutorials/README.md](Tutorials/README.md). |
+| `Tutorials/` | Study notes for both projects, following the course slides. `Procedural-World/` covers Class 01–06 in the course app; `Data-Fossil/` covers how the final project uses each technique. Start at [Tutorials/README.md](Tutorials/README.md). |
 
 The two apps do not share code. Each has its own `package.json`, build, and Firebase Hosting site.
 
@@ -93,4 +89,4 @@ Add `,firestore:rules` to the `--only` list when the Firestore rules changed. Th
 
 - **[Procedural World — course README](my-react-app/README.md)**: views, architecture, and the class-by-class map.
 - **[Data Fossil — final project README](data-fossil/README.md)**: concept, how a number becomes a planet, every view, source map, and gallery.
-- **[Tutorials](Tutorials/README.md)**: Class 01–06 notes.
+- **[Tutorials](Tutorials/README.md)**: [Procedural World](Tutorials/Procedural-World/README.md) (course, Class 01–06) and [Data Fossil](Tutorials/Data-Fossil/README.md) (final, class by class).
