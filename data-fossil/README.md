@@ -5,7 +5,7 @@ Data Fossil
 
 Final project for **DESIGN 6197/4197 — Procedural World Building**, Fall 2026.
 
-**Live:** https://pwb-data-fossil.web.app · **Course README:** [../README.md](../README.md) · **Tutorials:** [../Tutorials/Data-Fossil](../Tutorials/Data-Fossil/README.md)
+**Live:** https://pwb-data-fossil.web.app · **Course README:** [../README.md](../README.md) · **Tutorials:** [../Tutorials/Data-Fossil](../Tutorials/Data-Fossil/README.md) · **Docs:** [backlog](docs/planning/backlog.md), [precedents](docs/analysis/precedents-and-position.md), [midterm response](docs/analysis/midterm-response.md)
 
 ![Data Fossil — home page](docs/assets/00-home.jpg)
 

@@ -46,12 +46,12 @@ All course notes: [Tutorials/Procedural-World](../Tutorials/Procedural-World/REA
 
 | Class | Topic |
 |-------|--------|
-| [01 Terminal](../Tutorials/Procedural-World/Class-01-Terminal/README.md) | `cd`, Node/npm, run the app |
-| [02 Node / React / TypeScript](../Tutorials/Procedural-World/Class-02-Node-React-TypeScript/README.md) | Toolchain and React + Three UI |
-| [03 Noise](../Tutorials/Procedural-World/Class-03-Noise/README.md) | Equation, shaping, hydraulic erosion |
-| [04 Voxel](../Tutorials/Procedural-World/Class-04-Voxel/README.md) | Density, CSG, Marching Cubes, hydrology |
-| [05 Shader](../Tutorials/Procedural-World/Class-05-Shader/README.md) | Water GLSL |
-| [06 Distributions](../Tutorials/Procedural-World/Class-06-Distributions/README.md) | Scatter, splines, particles |
+| [01 Terminal](../Tutorials/Procedural-World/Class-01-Intro-World-Building/README.md) | `cd`, Node/npm, run the app |
+| [02 Node / React / TypeScript](../Tutorials/Procedural-World/Class-02-Web-React-Three/README.md) | Toolchain and React + Three UI |
+| [03 Noise](../Tutorials/Procedural-World/Class-03-PCG01-Maps/README.md) | Equation, shaping, hydraulic erosion |
+| [04 Voxel](../Tutorials/Procedural-World/Class-04-PCG02-Voxels-Backend/README.md) | Density, CSG, Marching Cubes, hydrology |
+| [05 Shader](../Tutorials/Procedural-World/Class-05-DOCS01-PCG03-Shaders/README.md) | Water GLSL |
+| [06 Distributions](../Tutorials/Procedural-World/Class-06-PCG04-Distributions/README.md) | Scatter, splines, particles |
 
 ## Notes
 

@@ -23,7 +23,10 @@ This repository is not a single app. It holds two independent projects:
 pwb_class_01/
 ├── my-react-app/          Course app: Class 01–06 world (Vite + React + Three.js)
 ├── data-fossil/           Final project: Data Fossil (Vite + React + Three.js + Firebase)
-│   └── docs/assets/       Screenshots used in its README
+│   └── docs/
+│       ├── planning/      Backlog
+│       ├── analysis/      Midterm response, precedents and design position
+│       └── assets/        Screenshots used in its README
 ├── Tutorials/             Study notes, one folder per project
 │   ├── Procedural-World/  Course: Class 01–06, one folder per class
 │   └── Data-Fossil/       Final: how each class technique is used, one folder per class
