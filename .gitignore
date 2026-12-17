@@ -44,3 +44,6 @@ dist-ssr/
 .cache/
 .vite/
 coverage/
+
+# Course slides: kept outside the repo (official Figma links are in Tutorials/README.md)
+jose课件/

@@ -4,7 +4,7 @@
 
 [← Class 07](../Class-07-PCG05-Branching/README.md) · [Index](../README.md) · [Class 09 →](../Class-09-PCG07-City/README.md)
 
-**Status:** not implemented · **Slides:** `jose课件/PWB - Class 08.pdf`
+**Status:** not implemented · **Slides:** [Class 08 — PCG 06: Agents · Scale](https://www.figma.com/deck/ZXPEZJjOz4JqAmhYm8KHW5/PWB---Class-08?node-id=16-302)
 
 ## From the slides
 

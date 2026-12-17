@@ -1,6 +1,6 @@
 # Tutorials — Procedural World (course)
 
-Class notes for the course app in [`my-react-app/`](../../my-react-app/README.md). Folders follow the slide decks: **Class 01–11**, same numbers as `jose课件/PWB - Class XX.pdf`. Every class page starts with what the slides covered and the assignment checklist, then explains how it was built here.
+Class notes for the course app in [`my-react-app/`](../../my-react-app/README.md). Folders follow Jose's slide decks: **Class 01–11**, same numbers as the official slides. Every class page starts with what the slides covered and the assignment checklist, then explains how it was built here.
 
 **Live:** https://procedural-world-buildin-f602c.web.app · **Other project:** [Data Fossil tutorials](../Data-Fossil/README.md) · **All tutorials:** [../README.md](../README.md)
 

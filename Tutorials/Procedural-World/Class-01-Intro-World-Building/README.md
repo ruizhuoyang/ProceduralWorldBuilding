@@ -5,7 +5,7 @@
 [Index](../README.md) · [Class 02 →](../Class-02-Web-React-Three/README.md)
 
 **Status:** solid · **Area:** tooling  
-**Slides:** *Class 01 — Course intro, world building, tools* (`jose课件/PWB - Class 01.pdf`)
+**Slides:** [Class 01 — Course intro, world building, tools](https://www.figma.com/deck/POK6565upmCTz79sU6Q2ns/PWB---Class-01?node-id=1-42)
 
 ## In one breath
 

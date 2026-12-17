@@ -4,7 +4,7 @@
 
 [← Class 06](../Class-06-PCG04-Distributions/README.md) · [Index](../README.md) · [Class 08 →](../Class-08-PCG06-Agents-Scale/README.md)
 
-**Status:** not implemented · **Slides:** `jose课件/PWB - Class 07.pdf`
+**Status:** not implemented · **Slides:** [Class 07 — PCG 05: Branching systems · Branching worlds](https://www.figma.com/deck/xDXfCIICzvjAIdfK8sfqht/PWB---Class-07?node-id=16-302)
 
 ## From the slides
 

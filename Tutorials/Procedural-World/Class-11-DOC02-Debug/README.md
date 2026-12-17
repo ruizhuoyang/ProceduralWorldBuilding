@@ -4,7 +4,7 @@
 
 [← Class 10](../Class-10-PCG08-Creatures/README.md) · [Index](../README.md)
 
-**Status:** not implemented · **Slides:** `jose课件/PWB - Class 11.pdf`
+**Status:** not implemented · **Slides:** [Class 11 — DOC 02: Debug / visualize](https://www.figma.com/deck/2SRbDl6q3G44ISqXNXb4J2)
 
 ## From the slides
 

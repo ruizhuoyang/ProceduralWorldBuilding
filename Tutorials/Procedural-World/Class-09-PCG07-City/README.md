@@ -4,7 +4,7 @@
 
 [← Class 08](../Class-08-PCG06-Agents-Scale/README.md) · [Index](../README.md) · [Class 10 →](../Class-10-PCG08-Creatures/README.md)
 
-**Status:** not implemented · **Slides:** `jose课件/PWB - Class 09.pdf`
+**Status:** not implemented · **Slides:** [Class 09 — PCG 07: City morphology · City simulation](https://www.figma.com/deck/N3QRa7XiCmWft4dtEmChNL/PWB---Class-09?node-id=16-302)
 
 ## From the slides
 

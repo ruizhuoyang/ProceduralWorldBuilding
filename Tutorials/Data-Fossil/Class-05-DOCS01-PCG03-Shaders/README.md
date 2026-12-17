@@ -4,7 +4,7 @@
 
 [← Class 04](../Class-04-PCG02-Voxels-Backend/README.md) · [Index](../README.md) · [Class 06 →](../Class-06-PCG04-Distributions/README.md)
 
-**Status:** outline · **Slides:** *DOCS 01 — Markdown vault* and *PCG 03 — Shaders* (`jose课件/PWB - Class 05.pdf`)
+**Status:** outline · **Slides:** [Class 05 — DOCS 01: Markdown vault · PCG 03: Shaders](https://www.figma.com/deck/XP1cVSq9wjUzFZuUn0ury1/PWB---Class-05?node-id=16-302)
 
 ## In one breath
 

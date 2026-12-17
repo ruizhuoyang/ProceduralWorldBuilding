@@ -4,7 +4,7 @@
 
 [← Class 10](../Class-10-PCG08-Creatures/README.md) · [Index](../README.md)
 
-**Status:** outline · **Slides:** *DOC 02 — Debug / visualize* (`jose课件/PWB - Class 11.pdf`)
+**Status:** outline · **Slides:** [Class 11 — DOC 02: Debug / visualize](https://www.figma.com/deck/2SRbDl6q3G44ISqXNXb4J2)
 
 ## In one breath
 

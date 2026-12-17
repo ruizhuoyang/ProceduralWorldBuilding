@@ -4,7 +4,7 @@
 
 [← Class 09](../Class-09-PCG07-City/README.md) · [Index](../README.md) · [Class 11 →](../Class-11-DOC02-Debug/README.md)
 
-**Status:** outline · **Slides:** `jose课件/PWB - Class 10.pdf`
+**Status:** outline · **Slides:** [Class 10 — PCG 08: Creatures · Evolutionary solvers](https://www.figma.com/deck/8WMU4m21AqR9qvieLyVkvQ/PWB---Class-10?node-id=16-302)
 
 ## In one breath
 

@@ -5,7 +5,7 @@
 [← Class 01](../Class-01-Intro-World-Building/README.md) · [Index](../README.md) · [Class 03 →](../Class-03-PCG01-Maps/README.md)
 
 **Status:** solid · **Area:** web stack  
-**Slides:** *Class 02 — HTML/CSS/JS, React + Three.js, Node, back end* (`jose课件/PWB - Class 02.pdf`)
+**Slides:** [Class 02 — HTML/CSS/JS, React + Three.js, back end](https://www.figma.com/deck/PFjBPB5uuqJIZd3em9Kk7P/PWB---Class-02?node-id=16-302)
 
 ## In one breath
 
