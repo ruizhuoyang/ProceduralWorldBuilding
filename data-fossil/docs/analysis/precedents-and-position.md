@@ -1,11 +1,8 @@
 # Precedents and design position
 
-> **Status: draft.** Written to answer the midterm scores on *design position*, *avoidance of design tropes*, *use of precedents*, *transformation of precedents* and *originality*.
-> **Before using it:** keep only the references you actually looked at, and rewrite the "what I took / what I changed" columns in your own words. References marked **(slides)** were shown in Jose's decks.
+[Docs index](../README.md) · Draft: confirm each reference and adjust the wording before the final submission. **(slides)** marks references shown in class.
 
 ## 1. Design position
-
-**Draft (edit):**
 
 > Most procedural planets are made to be explored: the seed is a means to an endless supply of new places. Data Fossil runs the other way. Its seed is not random; it is a number someone chose because it once meant something. The planet is not a place to visit but a record to read, and the more it is struck and merged, the more records it holds. The project takes no side for or against digital permanence. It shows a record that is kept perfectly while the reason for keeping it can no longer be recovered.
 
@@ -19,14 +16,14 @@ Three claims the project makes:
 
 | Trope | Risk in this project | How Data Fossil moves away from it |
 |-------|----------------------|------------------------------------|
-| "Infinite procedural universe" | Looks like another planet generator | One planet per chosen number; nothing is random, everything traces back to a person's input |
+| "Infinite procedural universe" | Looks like another planet generator | One planet per chosen number; the stone's shape is fully set by what a person typed and chose |
 | Data visualisation as decoration | Digits become a texture with no meaning | The digit → bump mapping is readable (mapping overlay, Structure layer) |
-| Glowing sci-fi space aesthetic | Generic "cosmic" look | **TODO:** describe your palette choices (charcoal / slate / sand stone, gold UI) and why |
-| Memory as nostalgia | Sentimental framing | The note can be lost in a merge; the work is about what is *not* kept |
+| Glowing sci-fi space aesthetic | Generic "cosmic" look | Stones keep mineral colours (charcoal, slate, sand). Glow is kept for energy and memory ([style guide](../style-guide/README.md)) |
+| Memory as nostalgia | Sentimental framing | A planet keeps only its latest eight marks, and a mark keeps the number but not the stone; the work is about what is *not* kept |
 
 ## 3. Precedents
 
-For each one: what it is, what Data Fossil takes from it, and what it changes. **TODO:** add an image for each one you keep.
+For each one: what it is, what Data Fossil takes from it, and what it changes.
 
 ### Procedural worlds
 
@@ -37,20 +34,14 @@ For each one: what it is, what Data Fossil takes from it, and what it changes. *
 | **Microscope** RPG (slides, Classes 01 and 07) | Players build a history as connected eras and events | Bookend states (a number → a planet full of imprints); every new event links to an earlier one | The history is written by collisions, not by players taking turns |
 | **Karl Sims**, evolved virtual creatures (slides, Class 10) | Genotype → phenotype → fitness | Digits as genotype, stone as phenotype | No fitness: nothing is selected, everything is kept |
 
-### Geology and records (TODO: confirm or replace)
+### Geology and records
 
 | Precedent | What it does | What Data Fossil takes | What it changes |
 |-----------|--------------|------------------------|-----------------|
-| Rock strata and core samples | Layers record events in order | Interior layers; the cutaway as a reading of the planet's history | **TODO** |
-| Trace fossils (footprints, burrows) | Keep the *shape* of an event, not the organism | Impact imprints keep the shape of a collision and the number, not the meaning | **TODO** |
-| Voyager Golden Record | A record sent into space for a reader who may never understand it | Fossils "sent into orbit" with a note | **TODO** |
+| Rock strata and core samples | Layers record events in order | The interior cutaway as a way to read a planet | The order of events is kept on the surface, as marks, not in buried layers |
+| Trace fossils (footprints, burrows) | Keep the *shape* of an event, not the organism | An imprint keeps the outline of the fossil that hit, not the fossil | The trace also carries a number and a note, so it can be opened |
+| Voyager Golden Record | A message sent to a reader who may never understand it | Fossils sent into orbit with a note | The message is private, and the likely stranger is its own author, years later |
 
-### Data and memory (TODO: add 1–2 you actually looked at)
+## 4. Originality
 
-| Precedent | What it does | What Data Fossil takes | What it changes |
-|-----------|--------------|------------------------|-----------------|
-| **TODO** | | | |
-
-## 4. Originality in one paragraph (TODO)
-
-Use the table above to write 3–4 sentences: what combination is new (a personal number as a seed + geological time + collisions that pass on records), and what you would point to in a demo to show it (the memory card on a merged planet).
+A seed in procedural generation is usually arbitrary: a way to get another world. Here the seed is the content, a number that mattered to someone. Geological time then acts on it. Collisions merge records, and each merge moves a number from being a planet's name to being a mark on another planet. The memory card on a merged planet shows this most directly: the number and note are complete, and the stone they came from is gone.

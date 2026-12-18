@@ -20,7 +20,7 @@ Commands below assume the shell is in `my-react-app/`.
 | **Hosting** | `firebase.json` → `hosting.public: "dist"` | Serves the production Vite build (SPA rewrite to `index.html`). |
 | **Firestore rules** | `firebase.json` → `firestore.rules` | Secures per-user terrain config at `users/{uid}/configs/main`. |
 
-The Firebase Web SDK config is **not** deployed as a secret file. It is **embedded at build time** from `VITE_*` environment variables (see [Environment variables](#environment-variables)).
+The Firebase Web SDK config is **not** deployed as a secret file. It is **embedded at build time** from `VITE_*` environment variables (see [Environment variables](#2-environment-variables)).
 
 
 ## Prerequisites

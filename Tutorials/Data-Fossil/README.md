@@ -63,7 +63,7 @@ How the idea and the app changed, with dates, failures and decisions: [process-l
 
 ## 4. Precedents and design position
 
-Draft in [data-fossil/docs/analysis/precedents-and-position.md](../../data-fossil/docs/analysis/precedents-and-position.md). It answers the midterm feedback on precedents, tropes and originality. **TODO:** confirm which references you actually used, then copy the short version here.
+Draft in [data-fossil/docs/analysis/precedents-and-position.md](../../data-fossil/docs/analysis/precedents-and-position.md). It covers the design position, tropes to avoid, precedents and originality.
 
 ## 5. Limits and open questions
 
@@ -73,13 +73,13 @@ Draft in [data-fossil/docs/analysis/precedents-and-position.md](../../data-fossi
 - **Private memories.** Fossils live in one browser or one account. There is no shared world where strangers' fossils meet.
 - **Agents (Class 08).** Nothing in the world perceives or reacts to anything else.
 
-The midterm response and the plan for the rest: [docs/analysis/midterm-response.md](../../data-fossil/docs/analysis/midterm-response.md) · [docs/planning/backlog.md](../../data-fossil/docs/planning/backlog.md).
+Longer version and the plan for the rest: [docs/analysis/critique.md](../../data-fossil/docs/analysis/critique.md) · [docs/planning/backlog.md](../../data-fossil/docs/planning/backlog.md).
 
 ## 6. Screenshot plan
 
 All tutorial screenshots go in `data-fossil/docs/assets/tutorials/`, named `cXX-NN-what.png` (for example `c03-02-fbm-only.png`), where `XX` is the slide deck number.
 
-- Same hero fossil everywhere (the one from [final-review.md](../../data-fossil/docs/final-review.md)), same window size (1920×1080), Edit palette open only when the step is about a control.
+- Same hero fossil everywhere (the one from [final-video.md](../../data-fossil/docs/planning/final-video.md)), same window size (1920×1080), Edit palette open only when the step is about a control.
 - Before / after pairs side by side in a two-column table.
 - Each image gets one sentence: what changed, and which control changed it.
 

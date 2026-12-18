@@ -16,9 +16,9 @@ Before any code: what world is being built, and why. Data Fossil's world is one 
 |--------|-------------|
 | World building (Alex McDowell): design the world, then the story comes out of it | The world's rule: every number becomes a stone, every collision leaves a record |
 | Git / GitHub | One repo, two projects (`my-react-app/`, `data-fossil/`) |
-| Markdown notes | Project README, these tutorials, `docs/final-review.md` |
+| Markdown notes | Project README, these tutorials, [project docs](../../../data-fossil/docs/README.md) |
 | AI coding tools | **TODO:** how Claude Code / Cursor were used, and where I steered them |
-| Assignment: landing README, `docs/` with planning, tutorials, analysis, a backlog | [README](../../../data-fossil/README.md) · [planning/backlog.md](../../../data-fossil/docs/planning/backlog.md) · [analysis/](../../../data-fossil/docs/analysis/midterm-response.md) · tutorials in this folder |
+| Assignment: landing README, `docs/` with planning, tutorials, analysis, a backlog | [README](../../../data-fossil/README.md) · [planning/backlog.md](../../../data-fossil/docs/planning/backlog.md) · [analysis/](../../../data-fossil/docs/analysis/critique.md) · tutorials in this folder |
 
 ## Steps (outline)
 

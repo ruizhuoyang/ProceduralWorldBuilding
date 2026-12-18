@@ -880,7 +880,7 @@ function applySurfacePose(bag: SceneBag, snap = false) {
   if (!fps) return
 
   // Re-seat the foot with a short normal cast so steep imprint relief cannot
-  // leave the FrontSide lens underground (near-clip "破面").
+  // leave the FrontSide lens underground (near-clip tearing).
   _surfaceFrom.copy(fps.foot).addScaledVector(fps.up, 0.5)
   fps.raycaster.set(_surfaceFrom, _surfaceDir.copy(fps.up).negate())
   const clearanceHits = fps.raycaster.intersectObject(bag.rock, false)

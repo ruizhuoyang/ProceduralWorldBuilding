@@ -5,7 +5,7 @@ Data Fossil
 
 Final project for **DESIGN 6197/4197 — Procedural World Building**, Fall 2026.
 
-**Live:** https://pwb-data-fossil.web.app · **Course README:** [../README.md](../README.md) · **Tutorials:** [../Tutorials/Data-Fossil](../Tutorials/Data-Fossil/README.md) · **Docs:** [backlog](docs/planning/backlog.md), [precedents](docs/analysis/precedents-and-position.md), [midterm response](docs/analysis/midterm-response.md)
+**Live:** https://pwb-data-fossil.web.app · **Course README:** [../README.md](../README.md) · **Tutorials:** [../Tutorials/Data-Fossil](../Tutorials/Data-Fossil/README.md) · **Docs:** [docs/](docs/README.md)
 
 ![Data Fossil — home page](docs/assets/00-home.jpg)
 
@@ -130,6 +130,20 @@ Sign in with Google under the title, then **Cloud Save / Cloud Load** syncs the 
 
 ---
 
+## Documentation
+
+| Section | What it covers |
+|---------|----------------|
+| Algorithms | [Displacement field](docs/algorithms/displacement-field.md), [distributions](docs/algorithms/distributions.md), [Voronoi fracture](docs/algorithms/voronoi-fracture.md), [orbits and collisions](docs/algorithms/orbits-and-collisions.md) |
+| [Data structures](docs/data-structures/README.md) | Fossil, planet, imprint, save format |
+| [Shaders](docs/shaders/README.md) | Stone, smoke and particles |
+| Project | [Topography](docs/project/topography.md), [populations](docs/project/populations.md), [atmosphere](docs/project/atmosphere.md), [interior](docs/project/interior.md), [stellar system](docs/project/stellar-system.md) |
+| Analysis | [Critique](docs/analysis/critique.md), [precedents and design position](docs/analysis/precedents-and-position.md) |
+| [Style guide](docs/style-guide/README.md) | Colour, type and interface rules |
+| [Process log](../Tutorials/Data-Fossil/process-log.md) | How the project changed, with turning points |
+
+---
+
 ## How it's built
 
 ```mermaid
@@ -241,4 +255,4 @@ Default seed **1208**. Stone gradient: charcoal `#31312F` (low), slate `#8E9398`
 |-----------------------|--------------------|
 | ![Mapping](docs/assets/07-mapping.png) | ![Gas interior](docs/assets/14-interior-gas.jpg) |
 
-**Digit mapping** places each digit of `1208` on its Fibonacci region (`index:digit`). The first six screenshots are from an earlier version of the interface; the stone itself is generated the same way.
+**Digit mapping** places each digit of `1208` on its Fibonacci region. The first six screenshots are from an earlier version of the interface; the stone itself is generated the same way.

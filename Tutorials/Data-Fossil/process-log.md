@@ -1,37 +1,32 @@
 # Data Fossil — process log
 
-> **Status: draft.** What changed and when comes from the git history (commit hashes in brackets). The **Why / what failed** column is yours to fill: it is the part the midterm marked as missing (*documentation*, *methodology*). Old screenshots can be recovered by checking out a commit in a scratch copy: `git worktree add ../df-old <hash>`.
-
-[Index](README.md)
+What changed, when and why. Dates and commits come from the git history. [Index](README.md)
 
 ## Timeline
 
-| Date | What changed | Why / what failed (TODO) | Image (TODO) |
-|------|--------------|--------------------------|--------------|
-| 2026-10-23 | Data Fossil starts as its own app next to the course world, with its own Firebase Hosting site and docs (`4a3cf0e`, `40d6128`) | Why leave the course terrain and start over? What was the first version of the idea? | First stone |
-| 2026-11-09 | Google sign-in and Firestore save; first surface panorama (`28a4af9`, `98215e0`) | | |
-| 2026-11-11 | Fossils collide in a solar system (`14fc652`); home page; a guide arrow on the surface leads to unviewed imprints; shared particle system for debris and mist (`308d18c`) | **Turning point 1** below | |
-| 2026-11-18 | Deep-cosmos look, grainy particle sun, orange-gold UI; impact records (time, angle, speed, lineage) on a memory card; craters carved into a denser mesh (`b35149b`) | What did the earlier look get wrong? | Before / after |
-| 2026-11-18 | Surface camera: field of view 100° → 68°, eye lowered to 0.016 so the planet reads large (`5087632`) | The wide view stretched the screen edges | Before / after |
-| 2026-11-30 | Debug layers for Class 11: heatmap, timelapse, collision radii, event log, performance (`f352f17`) | The heatmap and the mesh now share one sampler, so the layer shows the real logic | |
-| 2026-11-30 | Planet material palette: six classes in condensation order, each changing geometry as well as colour (`b4e415c`) | **Turning point 2** below | Six materials |
-| 2026-11-30 | Flowing gas giants and a gas halo; snow-packed ice and the mountain ridge landform; ice loses the Voronoi plate grid for long meandering cracks (`ae7f8b2`, `f577cb1`, `82003f8`) | Why did the plate grid look wrong on ice? | |
-| 2026-11-30 | Interior redrawn as an anatomy plate; particles changed into smoke, then reworked (`bec7ebf`, `4aedd2f`, `eee4008`) | What was wrong with the first particles? | |
-| 2026-11-30 | Mapping callouts: each digit region gets a close-up tied to its spot (`3be2636`) | The `index:digit` tags were hard to read | |
-| 2026-12-01 | Cracks and shatter; About page; Structure debug layer (`383397a`, `4a2f8f8`, `0aab99f`) | **Turning point 3** below | |
-| 2026-12-16 | Debug layers refined (`0ff2886`) | | |
+| Date | What changed | Why, or what failed | Commit |
+|------|--------------|---------------------|--------|
+| 2026-10-23 | Data Fossil starts as its own app, with its own hosting site and docs | Kept separate from the course world, so each can stand alone | `2aec744` `ab28e7e` |
+| 2026-11-09 | Google sign-in and cloud save; first surface view | | `e88fb7c` `e3e12fa` |
+| 2026-11-11 | Fossils collide in a solar system; home page; a guide leads to marks not yet visited | **Turning point 1** | `3084803` `876fee4` |
+| 2026-11-18 | Dark cosmos, particle sun, amber interface; impact records and real craters | The light studio suited a stone, not a planet | `771a7c8` |
+| 2026-11-18 | Surface field of view 100° → 68°, lower eye, slower walk | The wide view stretched the screen edges and the planet felt small | `272a5b7` |
+| 2026-11-30 | Debug layers: heatmap, timelapse, collision radii, event log | Mesh and heatmap now share one sampler, so the layer shows the real logic | `44c1026` |
+| 2026-11-30 | Six planet materials | **Turning point 2** | `b3e68ce` |
+| 2026-11-30 | Flowing gas giants; the escape tail becomes a circling halo | Gas now stays bound and is wound into spirals | `0dbfe41` |
+| 2026-11-30 | Snow-covered ice, mountain ridge; plate grid dropped | The grid tiled the globe; real ice cracks wander and branch | `b5fda15` `c884333` |
+| 2026-11-30 | Liquid planets held still and solid while walking | The moving surface swallowed the camera and showed floating shards | `c884333` |
+| 2026-11-30 | Interior redrawn as an anatomy plate; particles become smoke | Soft round sprites stacked up like cotton; one shared noise field gives folds | `558cf36` `f82a54d` `7cce292` |
+| 2026-11-30 | Digit mapping uses close-ups with leader lines | Replaced the small `index:digit` tags | `2903a1d` |
+| 2026-12-01 | Crack and shatter; About page; Structure layer | **Turning point 3** | `ef3605d` `3db5bf8` `3d32a2f` |
+| 2026-12-16 | Debug layers refined | | `6aca4fb` |
 
 ## Turning points
 
-**TODO:** one paragraph and one before / after image each. The first sentence of each is a suggestion; rewrite it.
+1. **From a stone to a record that receives other records (11-11).** The first version ended when the stone was made. Collisions gave it a history: the survivor keeps the other fossil's number and note as a mark on its surface.
+2. **From colours to formation rules (11-30).** A material used to be a look. Ordering materials like a young solar system, from metal near the star to gas giants far out, and letting each change the geometry, tied appearance to a rule.
+3. **From showing the result to showing the rules (11-30 to 12-01).** The debug layers, Structure view and About page explain how a stone is made, for people who see only the finished thing.
 
-1. **From a stone to a record that receives other records (2026-11-11).** The first version ended when the stone was made. Collisions gave the fossil a history: the survivor keeps the other's number and note as a crater.
-2. **From colours to formation rules (2026-11-30).** Materials started as looks. Ordering them like a protoplanetary disk (metal near the star, gas giants far out) and making each one change the geometry tied the visuals to a rule.
-3. **From showing the result to showing the rules (2026-11-30 → 12-01).** Debug layers, the Structure layer and the About page explain how the stone is made. This answers the midterm "overall understanding" score.
+## After the midterm
 
-## Feedback received
-
-| When | From | Feedback | What I changed |
-|------|------|----------|----------------|
-| Midterm | Jose | Concept, design (precedents, position, originality), documentation and methodology rated *Poor*; modelling rated *Great* | See [midterm-response.md](../../data-fossil/docs/analysis/midterm-response.md) |
-| **TODO** | Classmates | | |
+The midterm asked most for a clearer concept and design position, use of precedents, and documentation of the process. Since then: the [design position and precedents](../../data-fossil/docs/analysis/precedents-and-position.md), a [critique](../../data-fossil/docs/analysis/critique.md), this log, and [docs](../../data-fossil/docs/README.md) for the algorithms, data structures and shaders.

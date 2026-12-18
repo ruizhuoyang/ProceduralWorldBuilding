@@ -24,9 +24,14 @@ pwb_class_01/
 ├── my-react-app/          Course app: Class 01–06 world (Vite + React + Three.js)
 ├── data-fossil/           Final project: Data Fossil (Vite + React + Three.js + Firebase)
 │   └── docs/
-│       ├── planning/      Backlog
-│       ├── analysis/      Midterm response, precedents and design position
-│       └── assets/        Screenshots used in its README
+│       ├── algorithms/      Displacement, distributions, fracture, collisions
+│       ├── data-structures/ Fossil, planet, imprint, save format
+│       ├── shaders/         Stone, smoke and particle shaders
+│       ├── project/         Topography, populations, atmosphere, interior, stellar system
+│       ├── analysis/        Critique, precedents and design position
+│       ├── style-guide/     Colour, type and interface rules
+│       ├── planning/        Backlog, final video
+│       └── assets/          Images
 ├── Tutorials/             Study notes, one folder per project
 │   ├── Procedural-World/  Course: Class 01–06, one folder per class
 │   └── Data-Fossil/       Final: how each class technique is used, one folder per class
@@ -92,4 +97,5 @@ Add `,firestore:rules` to the `--only` list when the Firestore rules changed. Th
 
 - **[Procedural World — course README](my-react-app/README.md)**: views, architecture, and the class-by-class map.
 - **[Data Fossil — final project README](data-fossil/README.md)**: concept, how a number becomes a planet, every view, source map, and gallery.
+- **[Data Fossil — docs](data-fossil/docs/README.md)**: algorithms, data structures, shaders, the world, critique, and style guide.
 - **[Tutorials](Tutorials/README.md)**: [Procedural World](Tutorials/Procedural-World/README.md) (course, Class 01–06) and [Data Fossil](Tutorials/Data-Fossil/README.md) (final, class by class).

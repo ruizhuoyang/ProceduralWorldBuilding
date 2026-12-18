@@ -68,7 +68,7 @@ Class 01 opens the course: what **world building** means (Alex McDowell, the *Mi
 | `docs/` folder | `my-react-app/docs/`, `data-fossil/docs/` |
 | `docs/planning/` | Data Fossil only: [backlog.md](../../../data-fossil/docs/planning/backlog.md) |
 | `docs/tutorials/` | this `Tutorials/` folder |
-| `docs/analysis/` | Data Fossil only: [midterm response](../../../data-fossil/docs/analysis/midterm-response.md), [precedents](../../../data-fossil/docs/analysis/precedents-and-position.md) |
+| `docs/analysis/` | Data Fossil only: [critique](../../../data-fossil/docs/analysis/critique.md), [precedents](../../../data-fossil/docs/analysis/precedents-and-position.md) |
 | Backlog of features | Data Fossil only: [backlog.md](../../../data-fossil/docs/planning/backlog.md) |
 | Commit, push, submit link | done |
 
