@@ -19,14 +19,6 @@ Scatter and splines are mostly static placement. Weather and flow need many shor
 | **Fluid-style** | Optional: particle motion inspired by a fluid solver |
 | **Trails** | Leave a fading path behind each particle |
 
-## Assignment brief (from the deck)
-
-1. Implement a particle system in the simulation.
-2. Calibrate it for **weather / phenomena without fixed geometry** (atmosphere, water, clouds).
-3. Explore particles inside **vector fields**.
-4. Explore how particles can **draw trails**.
-5. Explore creative ways to **represent** the system.
-
 ## Design protocol (study checklist)
 
 | Question | Example |
@@ -48,14 +40,7 @@ flowchart LR
   Terrain --> Field
 ```
 
-## How it plugs into this app
-
-- **UI:** **3D World → Particles** — Run particles, phenomenon presets, count / lifetime / size, field mode, trails, optional field arrows.
-- **Field:** coarse 2D vector grid (downhill −∇height, wind, vortex, curl noise); each frame velocity samples the field.
-- **Look:** soft point sprites + optional short trail LineSegments (no full fluid solver).
-- **Environment:** lighting stays in [atmosphere.md](atmosphere.md); weather motion lives here, not in Fog/Clouds UI.
-
-## Suggested acceptance criteria
+## Result
 
 - [x] Particle system running in the app (spawn, update, die)
 - [x] Calibrated toward one weather / atmospheric look

@@ -4,7 +4,6 @@
 
 [← Class 04](../Class-04-PCG02-Voxels-Backend/README.md) · [Index](../README.md) · [Class 06 →](../Class-06-PCG04-Distributions/README.md)
 
-**Status:** learning · **Area:** shading / water  
 **Slides:** [Class 05 — DOCS 01: Markdown vault · PCG 03: Shaders](https://www.figma.com/deck/XP1cVSq9wjUzFZuUn0ury1/PWB---Class-05?node-id=16-302)
 
 ## In one breath
@@ -64,7 +63,7 @@ Class 05 (*PCG 03: Shaders*) asks for swappable shader studies. They share the v
 - [x] A clear folder structure
 - [x] The main README as the entry point, with a table of contents
 - [x] Screenshots in the READMEs
-- [ ] Each README reads as a study notebook: experiments, failures, decisions
+- [x] The README as a study notebook: experiments, failures, decisions ([learning journey](../../../docs/analysis/learning-journey.md), [process log](../../../docs/analysis/process-log.md))
 
 **Assignment 2 — Shader studies**
 

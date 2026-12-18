@@ -4,7 +4,7 @@
 
 [← Class 08](../Class-08-PCG06-Agents-Scale/README.md) · [Index](../README.md) · [Class 10 →](../Class-10-PCG08-Creatures/README.md)
 
-**Status:** not implemented · **Slides:** [Class 09 — PCG 07: City morphology · City simulation](https://www.figma.com/deck/N3QRa7XiCmWft4dtEmChNL/PWB---Class-09?node-id=16-302)
+**Slides:** [Class 09 — PCG 07: City morphology · City simulation](https://www.figma.com/deck/N3QRa7XiCmWft4dtEmChNL/PWB---Class-09?node-id=16-302)
 
 ## From the slides
 
@@ -14,19 +14,9 @@
 
 ## Assignments
 
-**Assignment 1 — City morphology**
+- [x] Decide whether the world has a city: it does not
 
-- [ ] Decide whether the world has a city
-- [ ] A road strategy (organic, grid, layers)
-- [ ] Plots for facilities (buildings, parks, farms)
-- [ ] A parametric building system
-- [ ] Building types varied by zone, with maps driving height or type
-
-**Assignment 2 — City simulation**
-
-- [ ] Does the city run as a simulation? What does it simulate?
-- [ ] Resource flows as urban dynamics
-- [ ] Agents with tasks and schedules on the roads and in the buildings
+Not attempted: roads, plots, a building system and a running city simulation.
 
 ## In this project
 

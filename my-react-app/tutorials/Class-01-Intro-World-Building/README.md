@@ -1,10 +1,9 @@
-﻿# Class 01 — Course intro, world building, tools
+# Class 01 — Course intro, world building, tools
 
 *Procedural World: the terminal*
 
 [Index](../README.md) · [Class 02 →](../Class-02-Web-React-Three/README.md)
 
-**Status:** solid · **Area:** tooling  
 **Slides:** [Class 01 — Course intro, world building, tools](https://www.figma.com/deck/POK6565upmCTz79sU6Q2ns/PWB---Class-01?node-id=1-42)
 
 ## In one breath
@@ -21,7 +20,7 @@ Every install / `npm run dev` / `npm run build` command assumes you are already 
 2. Change directory into the app:
 
 ```powershell
-cd C:\Users\ry369\Desktop\pwb_class_01\my-react-app
+cd my-react-app
 ```
 
 3. Confirm the toolchain:
@@ -52,9 +51,9 @@ npm run dev
 
 ## Self-check
 
-- [ ] `node --version` prints a version
-- [ ] Terminal prompt ends in `...\my-react-app>`
-- [ ] `npm run dev` opens the class app
+- [x] `node --version` prints a version
+- [x] Terminal prompt ends in `...\my-react-app>`
+- [x] `npm run dev` opens the class app
 
 ## From the slides
 
@@ -76,4 +75,3 @@ Class 01 opens the course: what **world building** means (Alex McDowell, the *Mi
 
 - Data Fossil version: [Data Fossil Class 01](../../../docs/tutorials/Class-01-Intro-World-Building/README.md)
 - App readme: [../../../my-react-app/README.md](../../README.md)
-

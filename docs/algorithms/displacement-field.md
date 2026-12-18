@@ -49,6 +49,36 @@ The result is kept between 0.18 and 1.75, so a deep cave cannot turn the mesh in
 
 Noise is sampled in 3D at the vertex's direction, not on a 2D map wrapped around the sphere. That leaves no seam and no pinching at the poles.
 
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/debug/digits.webp" width="100%" alt="Digit bumps alone"><br><sub>Digit bumps alone</sub></td>
+<td width="50%" valign="top"><img src="../assets/debug/fbm.webp" width="100%" alt="fBm noise alone"><br><sub>fBm noise alone</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../assets/debug/land.webp" width="100%" alt="Landforms alone"><br><sub>Landforms alone</sub></td>
+<td width="50%" valign="top"><img src="../assets/debug/grain.webp" width="100%" alt="Grain alone"><br><sub>Grain alone</sub></td>
+</tr>
+</table>
+
+Stone 123 in the [debug heatmap](../project/06-debug.md#heatmap): orange is pushed out, blue is pushed in.
+
+### Key parameters
+
+| Control | Range | Default | Effect on the stone |
+|---------|-------|---------|---------------------|
+| Digit Strength | 0–0.6 | 0.26 | How far each digit pushes out |
+| Noise Strength | 0–0.55 | 0.28 | How deep the wrinkles are |
+| Noise Scale | 0.4–4 | 2.2 | Few broad swells, or many small ones |
+| Octaves | 1–8 | 5 | How many finer layers of noise are added |
+| Surface Grain | 0–1.6 | 0.9 | Fine roughness |
+| Resolution | 8–40 | 24 | Frequency of the icosphere |
+| Landform Count | 1–14 | per kind | Sites in one layer |
+| Landform Cluster | 0–0.92 | per kind | Spread out, or gathered |
+| Landform Strength | 0.05–1 | per kind | Height or depth |
+| Landform Size | 0.15–1 | per kind | Width |
+
+Each one is shown low and high in [The stone](../project/01-stone.md#step-3--shape-it).
+
 ## 4. The material changes the rules
 
 | Material | Change to the field |

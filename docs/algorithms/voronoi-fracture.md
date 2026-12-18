@@ -11,6 +11,13 @@ Seeded centres on the sphere divide the surface into cells: each point belongs t
 | Rifts | 9–13 | Wide cracks, and the lines the stone breaks along |
 | Plates | 58–75 | Fine cracks |
 
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/debug/cells.webp" width="100%" alt="The cells, drawn by the Structure layer"><br><sub>The cells, drawn by the Structure layer</sub></td>
+<td width="50%" valign="top"><img src="../assets/tools/crack-2.webp" width="100%" alt="The same idea in the shader: rifts and fine cracks"><br><sub>The same idea in the shader: rifts and fine cracks</sub></td>
+</tr>
+</table>
+
 ## Making it look like rock
 
 A plain Voronoi diagram looks like a football. Three changes hide the pattern:

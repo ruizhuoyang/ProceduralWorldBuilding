@@ -1,4 +1,4 @@
-﻿# Density CSG
+# Density CSG
 
 ## What
 

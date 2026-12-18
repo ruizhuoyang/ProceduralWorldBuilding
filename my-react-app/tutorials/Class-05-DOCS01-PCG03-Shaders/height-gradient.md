@@ -1,4 +1,4 @@
-﻿# Height gradient shading
+# Height gradient shading
 
 ## What
 

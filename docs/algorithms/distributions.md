@@ -19,6 +19,13 @@ The points have no visible rows and do not crowd at the poles. Each system then 
 | Landform sites | A pool of at least 36 candidates | Seeded offset, clustering, rejection |
 | Crack cells | 9–13 large and 58–75 small cells | Random jitter of every centre |
 
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/debug/structure.webp" width="100%" alt="Digit centres and landform sites on 123"><br><sub>Digit centres and landform sites on 123</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/lf-cluster-hi.webp" width="100%" alt="Cluster 0.92: the sites gather on one side"><br><sub>Cluster 0.92: the sites gather on one side</sub></td>
+</tr>
+</table>
+
 ## Landform sites
 
 For each landform layer, in order:

@@ -28,6 +28,24 @@ hit = distance ≤ radiusA + radiusB
 
 The second line catches fast bodies that would otherwise pass through each other between two frames. The test covers all pairs, which is fine for a tray of 12 fossils but would not scale to thousands.
 
+```mermaid
+flowchart LR
+  A[Collide with...] --> B[Share the target's track]
+  B --> C[Faster pace]
+  C --> D{Touching?}
+  D -->|no| C
+  D -->|yes| E[Pick the survivor]
+  E --> F[Write the mark]
+  F --> G[Reshape the planet]
+```
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/debug/radii.webp" width="100%" alt="The contact test, drawn by Collision radii"><br><sub>The contact test, drawn by Collision radii</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/flash.webp" width="100%" alt="The hit"><br><sub>The hit</sub></td>
+</tr>
+</table>
+
 ## Merge
 
 1. **Survivor.** The body with more source fossils, then more marks, then the larger size.

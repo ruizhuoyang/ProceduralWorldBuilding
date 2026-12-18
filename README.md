@@ -15,6 +15,23 @@ This repository is not a single app. It holds two independent projects:
 | **Procedural World** (course) | https://procedural-world-buildin-f602c.web.app | [my-react-app/README.md](my-react-app/README.md) |
 | **Data Fossil** (final)       | https://pwb-data-fossil.web.app                | [data-fossil/README.md](data-fossil/README.md)   |
 
+**[Final video](https://drive.google.com/file/d/1UQfMeBAsYIQbPRW3432c7rscnxt_nxFb/view)**
+
+---
+
+## Read first
+
+| Looking for | Page |
+|-------------|------|
+| How a number becomes a world | [Making the world](docs/project/README.md) |
+| Algorithms and key parameters | [Displacement field](docs/algorithms/displacement-field.md#key-parameters), [distributions](docs/algorithms/distributions.md), [fracture](docs/algorithms/voronoi-fracture.md), [collisions](docs/algorithms/orbits-and-collisions.md) |
+| Table of contents, with a summary of each page | [Docs index](docs/README.md#contents) |
+| Debug layers | [Debug layers](docs/project/06-debug.md) |
+| Where I started, what went wrong, what I learned | [Learning journey](docs/analysis/learning-journey.md) |
+| What comes next | [An open universe](docs/planning/open-universe.md) |
+| AI use and downloaded assets | [Credits](docs/credits.md) |
+| How each class was used | [Data Fossil](docs/tutorials/README.md), [Procedural World](my-react-app/tutorials/README.md) |
+
 ---
 
 ## What's in this folder
@@ -26,22 +43,17 @@ pwb_class_01/
 │   ├── algorithms/        Displacement, distributions, fracture, collisions
 │   ├── data-structures/   Fossil, planet, imprint, save format
 │   ├── shaders/           Stone, smoke and particle shaders
-│   ├── analysis/          Critique, design position, process log
+│   ├── analysis/          Learning journey, critique, design position, process log
 │   ├── style-guide/       Colour, type and interface rules
 │   ├── tutorials/         How Data Fossil uses each class
-│   ├── planning/          Backlog, final video
+│   ├── planning/          Next steps, backlog, final video
+│   ├── credits.md         AI use and downloaded assets
 │   └── assets/            Images
 ├── data-fossil/           Final project: the Data Fossil app
 ├── my-react-app/          Course project: the Procedural World app
 │   └── tutorials/         Course notes, one folder per class
 └── README.md              This page
 ```
-
-| Path | What it is |
-|------|------------|
-| [`docs/`](docs/README.md) | Everything about **Data Fossil**: how the world is made, how it works, and why. |
-| [`data-fossil/`](data-fossil/README.md) | **Data Fossil** — the final project. Digits → rock → planet, with surface walk, anatomy interior and a stellar system. |
-| [`my-react-app/`](my-react-app/README.md) | **Procedural World** — the course app. 2D terrain, 3D world, voxel terrain and water shaders, with its own [tutorials](my-react-app/tutorials/README.md). |
 
 The two apps do not share code. Each has its own `package.json`, build, and Firebase Hosting site.
 
@@ -89,12 +101,3 @@ firebase deploy --only hosting
 ```
 
 Add `,firestore:rules` to the `--only` list when the Firestore rules changed. The Firebase CLI must be signed in with an account that has access to the project (`firebase login`, or `firebase login:use <account>` if you have several).
-
----
-
-## Read more
-
-- **[Procedural World — course README](my-react-app/README.md)**: views, architecture, and the class-by-class map.
-- **[Data Fossil — final project README](data-fossil/README.md)**: concept, how a number becomes a planet, every view, source map, and gallery.
-- **[Data Fossil — docs](docs/README.md)**: how the world is made, algorithms, data structures, shaders, critique, style guide, tutorials.
-- **Tutorials**: [Procedural World](my-react-app/tutorials/README.md) (course) and [Data Fossil](docs/tutorials/README.md) (final), one folder per class.

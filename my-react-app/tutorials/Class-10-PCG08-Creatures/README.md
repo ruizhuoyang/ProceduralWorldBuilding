@@ -4,7 +4,7 @@
 
 [← Class 09](../Class-09-PCG07-City/README.md) · [Index](../README.md) · [Class 11 →](../Class-11-DOC02-Debug/README.md)
 
-**Status:** not implemented · **Slides:** [Class 10 — PCG 08: Creatures · Evolutionary solvers](https://www.figma.com/deck/8WMU4m21AqR9qvieLyVkvQ/PWB---Class-10?node-id=16-302)
+**Slides:** [Class 10 — PCG 08: Creatures · Evolutionary solvers](https://www.figma.com/deck/8WMU4m21AqR9qvieLyVkvQ/PWB---Class-10?node-id=16-302)
 
 ## From the slides
 
@@ -14,20 +14,13 @@
 
 ## Assignments
 
-**Assignment 1 — Creatures**
+Answered for [Data Fossil](../../../docs/tutorials/Class-10-PCG08-Creatures/README.md), as a way to describe it:
 
-- [ ] Which creatures live in the world
-- [ ] Their anatomy
-- [ ] How they move
-- [ ] How they behave
+- [x] What is the genotype? The digits and settings
+- [x] What phenotypes would we see? The stones they build
 
-**Assignment 2 — Evolution**
-
-- [ ] Can the creatures evolve and change behaviour?
-- [ ] What is their genotype?
-- [ ] What phenotypes would we see?
-- [ ] What fitness function drives evolution?
+Not attempted: creatures, their anatomy, movement and behaviour, and evolution with a fitness function.
 
 ## In this project
 
-Not built. Data Fossil borrows the genotype / phenotype vocabulary without evolving anything: see [Data Fossil Class 10](../../../docs/tutorials/Class-10-PCG08-Creatures/README.md).
+Data Fossil borrows the genotype / phenotype vocabulary without evolving anything: see [Data Fossil Class 10](../../../docs/tutorials/Class-10-PCG08-Creatures/README.md).

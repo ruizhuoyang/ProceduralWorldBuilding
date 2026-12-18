@@ -1,4 +1,4 @@
-﻿# Density grid
+# Density grid
 
 ## What
 

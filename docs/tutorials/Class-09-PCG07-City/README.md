@@ -10,9 +10,9 @@
 
 Not used. Data Fossil's worlds are geological records with no inhabitants, so there are no roads, plots or buildings.
 
-## Why not (TODO, 2–3 sentences)
+## Why not
 
-A city would make the planets places where people live, which pulls away from the question about records that outlast their meaning. **TODO:** say this in your own words, or note what a city could add (an abandoned settlement as a fossil?).
+A city would make the planets places where people live, which pulls away from the question about records that outlast their meaning.
 
 ## Related
 

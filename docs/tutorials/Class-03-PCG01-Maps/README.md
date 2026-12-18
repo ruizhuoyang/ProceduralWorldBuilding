@@ -4,7 +4,7 @@
 
 [← Class 02](../Class-02-Web-React-Three/README.md) · [Index](../README.md) · [Class 04 →](../Class-04-PCG02-Voxels-Backend/README.md)
 
-**Status:** outline · **Slides:** [Class 03 — PCG 01: Maps](https://www.figma.com/deck/Hc8vcT9xVjjd1p3sT5xKgQ/PWB---Class-03?node-id=16-302)
+**Slides:** [Class 03 — PCG 01: Maps](https://www.figma.com/deck/Hc8vcT9xVjjd1p3sT5xKgQ/PWB---Class-03?node-id=16-302)
 
 ## In one breath
 
@@ -20,27 +20,39 @@ The stone's surface is one radius function of direction: digit bumps + 3D fBm + 
 | Evaluated in 2D on a grid | Evaluated in 3D on the sphere, so there are no seams |
 | Shaping the output | Digit strength, noise strength, scale, octaves |
 
-## Steps (outline)
+## Steps
 
 1. **Digits → seed.** Type a number, press **Generate**. Change one digit: the whole stone changes.
-2. **Digits → bumps.** Each digit sits on a Fibonacci spiral region and pushes outward by `(d / 9) × digit strength`. Turn on the **mapping overlay** to see `index:digit`.
+2. **Digits → bumps.** Each digit sits on a Fibonacci spiral region and pushes outward by `(d / 9) × digit strength`. Turn on **Show Mapping** to find each digit.
 3. **fBm.** Raise and lower noise strength, scale and octaves (**Shape** section).
-4. **Grain.** Fine detail added in the shader.
-5. **The four terms together.** **TODO:** formula in a code block and a link to the Class 11 heatmap.
+4. **Grain.** Fine detail, small but everywhere.
+5. **The four terms together.** They are added together. The [heatmap](../../project/06-debug.md#heatmap) shows each one alone.
 
-## Screenshots to take
+   ```text
+   r(dir) = baseRadius + fBm(dir) + digits(dir) + grain(dir) + landforms(dir)
+   ```
 
-- [ ] `c03-01-digits-only.png` — noise strength 0: only the digit bumps
-- [ ] `c03-02-fbm-only.png` — digit strength 0: only fBm
-- [ ] `c03-03-both.png` — both together
-- [ ] `c03-04-mapping.png` — the mapping overlay with `index:digit` labels
-- [ ] `c03-05-octaves.png` — 1 octave vs 6 octaves, side by side
-- [ ] `c03-06-one-digit.png` — `1208` vs `1209`
+## Images
 
-## Decisions and dead ends (TODO)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../assets/debug/digits.webp" width="100%" alt="Digits alone"><br><sub>Digits alone</sub></td>
+<td width="50%" valign="top"><img src="../../assets/debug/fbm.webp" width="100%" alt="Noise alone"><br><sub>Noise alone</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../assets/stone/octaves-lo.webp" width="100%" alt="Few octaves"><br><sub>Few octaves</sub></td>
+<td width="50%" valign="top"><img src="../../assets/stone/octaves-hi.webp" width="100%" alt="Many octaves"><br><sub>Many octaves</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../assets/tools/mapping-on.webp" width="100%" alt="Show Mapping leads to a digit"><br><sub>Show Mapping leads to a digit</sub></td>
+<td width="50%"></td>
+</tr>
+</table>
 
-- Why a Fibonacci spiral for the digit positions?
-- Why the radius is 3D noise and not a 2D map wrapped on the sphere (seams).
+## Decisions
+
+- **A Fibonacci spiral for the digits.** It spreads any number of points evenly over a sphere, with no crowding at the poles, and keeps the digits in reading order.
+- **3D noise, not a wrapped 2D map.** A flat map leaves a seam and pinches at the poles. Noise sampled in 3D does neither.
 
 ## Code
 

@@ -1,4 +1,4 @@
-﻿# Shader studies (Class 05)
+# Shader studies (Class 05)
 
 ## What
 
@@ -48,4 +48,4 @@ flowchart LR
 ## Related
 
 - [Voxel hydrology](../Class-04-PCG02-Voxels-Backend/voxel-hydrology.md)
-- Class 05 PDF — Contact Shaders, Vertex displacement, Assignment 2
+- [Class 05 slides](https://www.figma.com/deck/XP1cVSq9wjUzFZuUn0ury1/PWB---Class-05?node-id=16-302): contact shaders, vertex displacement

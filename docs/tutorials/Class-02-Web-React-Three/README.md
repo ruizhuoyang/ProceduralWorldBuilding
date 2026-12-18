@@ -4,7 +4,7 @@
 
 [← Class 01](../Class-01-Intro-World-Building/README.md) · [Index](../README.md) · [Class 03 →](../Class-03-PCG01-Maps/README.md)
 
-**Status:** outline · **Slides:** [Class 02 — HTML/CSS/JS, React + Three.js, back end](https://www.figma.com/deck/PFjBPB5uuqJIZd3em9Kk7P/PWB---Class-02?node-id=16-302)
+**Slides:** [Class 02 — HTML/CSS/JS, React + Three.js, back end](https://www.figma.com/deck/PFjBPB5uuqJIZd3em9Kk7P/PWB---Class-02?node-id=16-302)
 
 ## In one breath
 
@@ -24,22 +24,38 @@ A React app holds the state (digits, palettes, tray, views); one Three.js canvas
 | Wireframe toggle | Toolbar, top right |
 | UI controlling the canvas | Edit palette → React state → canvas props |
 
-## Steps (outline)
+## Steps
 
 1. Run the app (`cd data-fossil`, `npm install`, `npm run dev`).
 2. **Home → Enter.** The views and how to switch them (bottom-right buttons, View / Edit).
 3. **Edit.** Turn on **AXES** and **WORLD**; turn on **Wireframe** to see the icosphere.
-4. **How React talks to Three.js.** A slider changes state in `App.tsx`; `FossilCanvas.tsx` rebuilds or updates the mesh. **TODO:** a small diagram.
+4. **How React talks to Three.js.** A slider changes state in `App.tsx`; `FossilCanvas.tsx` rebuilds or updates the mesh.
 
-## Screenshots to take
+```mermaid
+flowchart LR
+  U[Slider] --> S[React state in App.tsx]
+  S --> P[Props]
+  P --> C[FossilCanvas.tsx]
+  C --> M[Mesh and shader]
+  M --> F[Next frame]
+```
 
-- [ ] `c02-01-view.png` — View: the fossil in space
-- [ ] `c02-02-edit-axes-grid.png` — Edit with AXES and WORLD on
-- [ ] `c02-03-wireframe.png` — Wireframe on: the icosphere's triangles
+## Images
 
-## Decisions and dead ends (TODO)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../assets/fossils/123.webp" width="100%" alt="View: a fossil in space"><br><sub>View: a fossil in space</sub></td>
+<td width="50%" valign="top"><img src="../../assets/stone/axes-on.webp" width="100%" alt="Edit, with Axes and World on"><br><sub>Edit, with Axes and World on</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../assets/tools/wireframe-on.webp" width="100%" alt="Wireframe: the triangles of the icosphere"><br><sub>Wireframe: the triangles of the icosphere</sub></td>
+<td width="50%"></td>
+</tr>
+</table>
 
-- One canvas for every view, or one per view? What broke?
+## Decisions
+
+- **One canvas for every view.** The stone, its interior, its surface and the stellar system share one renderer. The cost is one very large file, `FossilCanvas.tsx`.
 
 ## Code
 

@@ -39,6 +39,13 @@ Each material compiles only its own branch (`#if STONE_KIND == …`), and planet
 | Ice | Cracks drawn where a warped noise field crosses 0.5; blue-grey shade on steep faces |
 | Gas giant | Bands moved along alternating jets, plus one spinning storm |
 
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/material/rock.webp" width="100%" alt="Rock: mottling and height gradient"><br><sub>Rock: mottling and height gradient</sub></td>
+<td width="50%" valign="top"><img src="../assets/material/gas.webp" width="100%" alt="Gas giant: moving bands and a storm"><br><sub>Gas giant: moving bands and a storm</sub></td>
+</tr>
+</table>
+
 **Keeping gas moving.** Pushing a pattern along forever stretches it until it smears. The shader uses two copies half a cycle apart, resets each one in turn, and fades between them so the reset is never visible.
 
 **Imprints.** For up to eight marks, the shader compares the pixel's angle around the mark with the stored 24-sample outline, then stains the inside with the absorbed fossil's colour.
@@ -48,5 +55,12 @@ Each material compiles only its own branch (`#if STONE_KIND == …`), and planet
 ## Wisp shader
 
 Soft round sprites piled on top of each other look like cotton. Here each pixel works out its own world position and samples one shared 3D noise field. Neighbouring sprites then show parts of the same folds, and together they read as a single body of smoke.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/surface/column.webp" width="100%" alt="The wisp shader: one column of smoke"><br><sub>The wisp shader: one column of smoke</sub></td>
+<td width="50%"></td>
+</tr>
+</table>
 
 **Tutorial:** [Class 05 — Shaders](../tutorials/Class-05-DOCS01-PCG03-Shaders/README.md)

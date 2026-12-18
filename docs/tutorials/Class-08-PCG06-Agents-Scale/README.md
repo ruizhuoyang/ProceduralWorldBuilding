@@ -4,7 +4,7 @@
 
 [← Class 07](../Class-07-PCG05-Branching/README.md) · [Index](../README.md) · [Class 09 →](../Class-09-PCG07-City/README.md)
 
-**Status:** outline · **Slides:** [Class 08 — PCG 06: Agents · Scale](https://www.figma.com/deck/ZXPEZJjOz4JqAmhYm8KHW5/PWB---Class-08?node-id=16-302)
+**Slides:** [Class 08 — PCG 06: Agents · Scale](https://www.figma.com/deck/ZXPEZJjOz4JqAmhYm8KHW5/PWB---Class-08?node-id=16-302)
 
 ## In one breath
 
@@ -23,18 +23,25 @@ Data Fossil has **no agents and no flocking**. Its moving things follow fields o
 | Resolution follows scale and camera | Denser mesh for the surface walk (`SURFACE_MESH_DETAIL`), see [Class 07](../Class-07-PCG05-Branching/README.md) | **Yes** |
 | Real-world scale | Planet materials placed by formation zone in AU: frost line, habitable zone (`SurfacePalette.tsx`) | **Yes**, as a diagram |
 
-## Steps (outline)
+## Steps
 
 1. **Scale on the surface.** Go to **Surface**: with a low eye and a wide view, the planet reads large and the horizon stays level.
-2. **Smoke columns.** Walk towards an imprint: the column shows where it is from far away. **TODO:** one sentence on why this is not flocking.
+2. **Smoke columns.** Walk towards an imprint: the column shows where it is from far away. This is not flocking: each puff follows its own path and never looks at its neighbours.
 3. **Formation zones.** In **Planet material**, the AU axis with the frost line and habitable zone.
-4. **Possible extension (not built).** Flocking debris or dust after a collision: separation, alignment, cohesion, so the cloud stays together and drifts. **TODO:** decide if it is worth it.
+4. **Possible extension (not built).** Flocking debris or dust after a collision: separation, alignment, cohesion, so the cloud stays together and drifts. It stays on the [backlog](../../planning/backlog.md).
 
-## Screenshots to take
+## Images
 
-- [ ] `c08-01-surface-scale.png` — surface view, horizon and an imprint column far away
-- [ ] `c08-02-plume-close.png` — a smoke column close up
-- [ ] `c08-03-formation-zones.png` — the AU axis in the material palette
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../assets/surface/approach.webp" width="100%" alt="The horizon, with smoke rising behind it"><br><sub>The horizon, with smoke rising behind it</sub></td>
+<td width="50%" valign="top"><img src="../../assets/surface/column.webp" width="100%" alt="A smoke column close up"><br><sub>A smoke column close up</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../assets/material/rock.webp" width="100%" alt="Planet materials, placed by distance from the star"><br><sub>Planet materials, placed by distance from the star</sub></td>
+<td width="50%"></td>
+</tr>
+</table>
 
 ## Code
 

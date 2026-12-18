@@ -61,6 +61,14 @@ All three also carry some curl, so the haze never moves in plain straight lines.
 
 ## Sliders
 
+| Control | Range | Default |
+|---------|-------|---------|
+| Amount | 0–2 | 0.22 |
+| Height | 0–0.18 | 0.03 |
+| Size | 0–0.5 | 0.22 |
+| Speed | 0–1.2 | 0.32 |
+| Glow | 0.1–1 | 0.38 |
+
 **Amount:** how many particles there are, up to 36,000.
 
 <table>

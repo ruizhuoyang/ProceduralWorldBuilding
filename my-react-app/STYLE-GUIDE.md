@@ -17,6 +17,8 @@ Visual language for the app UI. Inspired by **TouchDesigner** and **Max/MSP**: d
 
 ## Color Palette
 
+The tokens live in [`src/index.css`](src/index.css).
+
 ### Core tokens
 
 | Token | Hex | Usage |
@@ -67,7 +69,7 @@ Visual language for the app UI. Inspired by **TouchDesigner** and **Max/MSP**: d
 | Section label | `10px` | 600 | sans | uppercase | `CONTROLS` |
 | Parameter label | `11px` | 400 | sans | as-is | `Rotation` |
 | Parameter value | `11px` | 500 | **mono** | as-is | `0.742` |
-| Hint / footer | `10px` | 400 | sans | as-is | `Sliders will go here soon.` |
+| Hint / footer | `10px` | 400 | sans | as-is | One short line |
 | Body (rare) | `11px` | 400 | sans | as-is | Short descriptions only |
 
 ### Rules
@@ -123,21 +125,21 @@ Visual language for the app UI. Inspired by **TouchDesigner** and **Max/MSP**: d
 - Row padding: `8px 12px`
 - Row gap between parameters: `12px`
 
-### Sliders (future)
+### Sliders
 
 - Track: `--bg-input`, height `4px`, radius `0`
 - Fill / thumb accent: `--accent`
 - Disabled: `opacity: 0.4`, `cursor: not-allowed`
 - Label above, numeric value to the right in mono (e.g. `Rotation  0.50`)
 
-### Buttons (when added)
+### Buttons
 
 - Height: `24px`, padding `0 10px`, font `11px`
 - Default: `--bg-panel-raised`, border `1px solid var(--border)`, text `--text-primary`
 - Primary / active: border-color `--accent`, text `--accent`
 - No filled accent buttons unless it is the single primary action on screen
 
-### Inputs (when added)
+### Inputs
 
 - Background: `--bg-input`
 - Border: `1px solid var(--border)`
@@ -152,57 +154,6 @@ Visual language for the app UI. Inspired by **TouchDesigner** and **Max/MSP**: d
 - Grid helper: low contrast — line colors near `#252932` / `#1e2228`
 - Default mesh accent may echo UI highlight (`#3ecf8e`) or stay neutral gray — pick one per scene, not both fighting for attention
 - No UI overlays on the canvas except essential gizmos
-
----
-
-## CSS Variables (copy-ready)
-
-Add or align these in `src/index.css`:
-
-```css
-:root {
-  /* Backgrounds */
-  --bg-deep: #0a0b0d;
-  --bg-panel: #141619;
-  --bg-panel-raised: #1a1d22;
-  --bg-input: #0f1114;
-
-  /* Borders */
-  --border: #2e333b;
-  --border-subtle: #23262c;
-
-  /* Text */
-  --text-primary: #b8bcc4;
-  --text-secondary: #6b7280;
-  --text-bright: #e8eaed;
-
-  /* Single highlight */
-  --accent: #3ecf8e;
-  --accent-dim: rgba(62, 207, 142, 0.2);
-  --accent-hover: #52e09e;
-
-  /* Typography */
-  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "Consolas", "SF Mono", "Cascadia Mono", ui-monospace, monospace;
-  --text-xs: 10px;
-  --text-sm: 11px;
-  --text-md: 13px;
-
-  /* Layout */
-  --header-height: 32px;
-  --panel-width: 220px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  line-height: 1.35;
-  color: var(--text-primary);
-  background: var(--bg-deep);
-}
-```
 
 ---
 
@@ -229,10 +180,3 @@ Add or align these in `src/index.css`:
 | `src/components/ThreeCanvas.css` | Viewport container (full bleed) |
 
 When adding new UI, create component-scoped CSS that **only uses tokens** from this guide — no hard-coded hex in component files.
-
----
-
-## Version
-
-- **v1.1** — Green accent (`#3ecf8e`)
-- **v1.0** — Initial spec (TouchDesigner / Max/MSP inspired, dark UI)

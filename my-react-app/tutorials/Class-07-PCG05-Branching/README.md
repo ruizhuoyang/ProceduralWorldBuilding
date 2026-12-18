@@ -4,7 +4,7 @@
 
 [← Class 06](../Class-06-PCG04-Distributions/README.md) · [Index](../README.md) · [Class 08 →](../Class-08-PCG06-Agents-Scale/README.md)
 
-**Status:** not implemented · **Slides:** [Class 07 — PCG 05: Branching systems · Branching worlds](https://www.figma.com/deck/xDXfCIICzvjAIdfK8sfqht/PWB---Class-07?node-id=16-302)
+**Slides:** [Class 07 — PCG 05: Branching systems · Branching worlds](https://www.figma.com/deck/xDXfCIICzvjAIdfK8sfqht/PWB---Class-07?node-id=16-302)
 
 ## From the slides
 
@@ -14,17 +14,14 @@
 
 ## Assignments
 
-**Assignment 1 — L-systems and LOD**
+Done in [Data Fossil](../../../docs/tutorials/Class-07-PCG05-Branching/README.md):
 
-- [ ] Use L-systems for procedural geometry (trees, ivy, other cases)
-- [ ] Define a procedural system with several LODs, and use it to improve frame rate
+- [x] World building as a procedure: rules turn numbers into stones, and collisions into history
+- [x] A system with many possible outcomes: every number gives a different world
+- [x] Two levels of detail: a denser mesh for walking on the surface
 
-**Assignment 2 — Branching worlds**
-
-- [ ] How world building can be done procedurally
-- [ ] A procedural system with many possible outcomes for the world
-- [ ] Play *Microscope* with classmates and reflect on it
+Not attempted: L-systems for trees or ivy, using LOD to raise the frame rate, and playing *Microscope* with classmates.
 
 ## In this project
 
-Not built in the course app. The scatter plants of [Class 06](../Class-06-PCG04-Distributions/README.md) are fixed meshes, not L-systems. Branching cracks and a surface LOD are in the final project: [Data Fossil Class 07](../../../docs/tutorials/Class-07-PCG05-Branching/README.md).
+The scatter plants of [Class 06](../Class-06-PCG04-Distributions/README.md) are fixed meshes, not L-systems. Branching cracks and a surface LOD are in the final project: [Data Fossil Class 07](../../../docs/tutorials/Class-07-PCG05-Branching/README.md).

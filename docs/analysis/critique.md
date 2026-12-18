@@ -12,14 +12,15 @@ What works, what does not, and what each choice cost. [Docs index](../README.md)
 
 ## What does not work yet
 
-| Problem | Why | What could help |
-|---------|-----|-----------------|
-| **Hard to read the number back** | Noise and landforms cover the digit bumps | A number-reading view that survives landforms; the mapping overlay only partly does this |
-| **The fossil metaphor stops at the surface** | Interior layers come from the material, not from past collisions | One buried layer per impact |
-| **Meaning does not really fade** | The note is kept word for word; a planet drops its oldest marks after eight, silently | Let notes wear away with each merge |
-| **Collisions are staged** | Bodies follow set tracks and do not attract each other | Gravity between bodies |
-| **Every memory is private** | Fossils live in one browser or one account | A shared system where strangers' fossils meet |
-| **Nothing is alive** | No agents; particles follow fields | Debris that flocks before it settles |
+| Problem                                      | Why                                                                                                | What could help                                                                          |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **Hard to read the number back**             | Noise and landforms cover the digit bumps                                                          | A number-reading view that survives landforms; the mapping overlay only partly does this |
+| **The fossil metaphor stops at the surface** | Interior layers come from the material, not from past collisions                                   | One buried layer per impact                                                              |
+| **Meaning does not really fade**             | The note is kept word for word; a planet drops its oldest marks after eight, silently              | Let notes wear away with each merge                                                      |
+| **Collisions are staged**                    | Bodies follow set tracks and do not attract each other                                             | Gravity between bodies                                                                   |
+| **Every memory is private**                  | Fossils live in one browser or one account                                                         | Everyone's systems in one galaxy: [an open universe](../planning/open-universe.md)                                            |
+| **Too little surprise**                      | Once the rules are clear, each click does what you expect. A guest raised this at the presentation | Rare events, or states that only some numbers reach                                      |
+| **Nothing is alive**                         | No agents; particles follow fields                                                                 | Debris that flocks before it settles                                                     |
 
 ## Trade-offs
 
@@ -31,8 +32,8 @@ What works, what does not, and what each choice cost. [Docs index](../README.md)
 | Planned chases | A collision always happens when asked for | Not a simulation |
 | Six materials with formation rules | Every planet class behaves differently | Draws attention to astronomy and away from the number |
 
-## Not measured yet
+## Performance
 
-Frame rates for the surface walk and for heavy particle settings. The performance overlay shows them; they still need to be written down.
+The surface walk runs at about 15 frames per second on built-in laptop graphics, against about 40 for the stone. The shader is the main cost, not the particles. Numbers: [Debug layers](../project/06-debug.md#performance).
 
 **See also:** [Precedents and design position](precedents-and-position.md) · [Process log](process-log.md) · [Backlog](../planning/backlog.md)

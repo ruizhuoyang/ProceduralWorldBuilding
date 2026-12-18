@@ -11,7 +11,7 @@ Everything in Data Fossil is computed, so it can also be explained. This panel s
 </tr>
 </table>
 
-**On this page:** [Timelapse](#timelapse-build) · [Heatmap](#heatmap) · [Rules](#rules-and-parameters) · [Structure](#structure) · [Collision](#watch-a-collision) · [Performance](#performance)
+**On this page:** [Timelapse](#timelapse-build) · [Heatmap](#heatmap) · [Rules](#rules-and-parameters) · [Structure](#structure) · [Collision](#watch-a-collision) · [Performance](#performance) · [What they revealed](#what-the-layers-revealed)
 
 ## Timelapse build
 
@@ -100,10 +100,30 @@ Shows the frame rate, and how many draw calls, triangles and points are on scree
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/debug/perf.webp" width="100%" alt="Performance overlay, at the top right"><br><sub>Performance overlay, at the top right</sub></td>
-<td width="50%"></td>
+<td width="50%" valign="top"><img src="../assets/debug/perf.webp" width="100%" alt="Looking at the stone"><br><sub>Looking at the stone</sub></td>
+<td width="50%" valign="top"><img src="../assets/debug/perf-surface.webp" width="100%" alt="Walking on it: the overlay turns red when the rate is low"><br><sub>Walking on it: the overlay turns red when the rate is low</sub></td>
 </tr>
 </table>
+
+Measured on a laptop's built-in Intel graphics, in a 1920 × 1080 canvas, with stone 123:
+
+| View | Frames per second | Triangles |
+|------|-------------------|-----------|
+| Stone | 42 | 36,000 |
+| Stone with particles | 39 | 36,000 |
+| Interior | 44 | 71,300 |
+| Stellar system, with 1208 and 666 | 61 | 21,300 |
+| **Surface walk** | **15** | **167,800** |
+
+## What the layers revealed
+
+**The number is the quietest layer.** The heatmap gives the digits of 123 only 3% of the relief. That explains why a finished stone is hard to read back, and why [Show Mapping](05-tools.md#show-mapping) is needed.
+
+**The surface walk is slow, and the particles are not the reason.** Earlier notes blamed both. But hiding the 36,000 particles on the surface changed nothing: 15 frames either way. Drawing the same view with a quarter of the pixels raised it from 15 to 40. Most of the cost is in colouring pixels, because on the ground the stone and its noise shader fill most of the screen.
+
+**A debug view must read the real thing.** The heatmap and the mesh use the same sampler, so the picture cannot say one thing while the stone does another.
+
+**Still open.** The surface walk needs a cheaper shader up close, or a lower resolution on slower machines.
 
 **In detail:** [Displacement field](../algorithms/displacement-field.md) · [Voronoi fracture](../algorithms/voronoi-fracture.md) · [Orbits and collisions](../algorithms/orbits-and-collisions.md)
 

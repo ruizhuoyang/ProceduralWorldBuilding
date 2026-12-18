@@ -1,22 +1,12 @@
 # Final video
 
+**Watch:** [Data Fossil, final video](https://drive.google.com/file/d/1UQfMeBAsYIQbPRW3432c7rscnxt_nxFb/view). Below is the plan for it.
+
 About 3 min 30 s: 30 s concept, 2 min technique, 1 min experience. One hero fossil all the way through, so the viewer never loses the thread. [Docs index](../README.md)
-
-Replace `[YOUR NUMBER]` and `[YOUR NOTE]` with the hero fossil's digits and note.
-
-## To do
-
-- [x] Deploy and walk through the live site
-- [x] Choose the hero fossil and its note; save 2–3 others to collide with it
-- [x] Final look of the hero: 2–3 stone colours, rock or crystal, volcano and ridge only
-- [x] Record each shot separately: 1080p, full screen, 1 s of stillness at both ends, debug panel closed except in part 2
-- [x] Edit, with a small caption on each technique shot; voice-over or subtitles; quiet ambient sound
-- [x] Show it to someone new: can they say what it is after 30 s, and that it is generated?
-- [x] Upload, and link it at the top of both READMEs
 
 ## 1. Concept (0:30)
 
-**On screen:** home page → type `[YOUR NUMBER]` → the stone forms → type the note → Save.
+**On screen:** home page → type the number → the stone forms → type the note → Save.
 **Caption:** `A number becomes a fossil`
 
 > Rock keeps a record of events long after anyone remembers them.
@@ -48,7 +38,7 @@ Replace `[YOUR NUMBER]` and `[YOUR NOTE]` with the hero fossil's digits and note
 | On screen | Voice-over |
 |-----------|------------|
 | Debug off. Fly to another system and back | Each fossil can live in its own star system, and you can fly between them. |
-| Surface walk: follow the mist, open a mark, read the card | Down on a formed planet, mist guides you to the imprints. Touch one, and the memory rises again: *"[YOUR NOTE]"* |
+| Surface walk: follow the mist, open a mark, read the card | Down on a formed planet, mist guides you to the imprints. Touch one, and the memory rises again: the note that was saved with the number |
 | The hero shatters, holds, and comes back together | The record outlasts the moment. Data Fossil asks what is left of a memory when only the number remains. |
 
 **End card:** `Data Fossil — pwb-data-fossil.web.app — Procedural World Building, Design Tech 2026`

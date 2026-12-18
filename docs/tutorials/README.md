@@ -1,8 +1,6 @@
 # Tutorials — Data Fossil (final)
 
-> **Status: outline.** Headings, steps and screenshot lists are in place. Screenshots and final wording are still to do (marked **TODO**).
-
-How the final project uses each class of the course to turn a number into a stone, then a planet. Folders follow the slide decks, **Class 01–11**, with the same names as the [course tutorials](../../my-react-app/tutorials/README.md). Read these notes next to the app: every step names the control to click and the screenshot that shows the result.
+How the final project uses each class of the course to turn a number into a stone, then a planet. Folders follow the slide decks, **Class 01–11**, with the same names as the [course tutorials](../../my-react-app/tutorials/README.md). Read these notes next to the app.
 
 **Live:** https://pwb-data-fossil.web.app · **Project README:** [data-fossil/README.md](../../data-fossil/README.md) · **Docs index:** [docs/README.md](../README.md)
 
@@ -12,10 +10,7 @@ How the final project uses each class of the course to turn a number into a ston
 
 1. [The idea in one page](#1-the-idea-in-one-page)
 2. [Class by class](#2-class-by-class)
-3. [Process log](#3-process-log)
-4. [Precedents and design position](#4-precedents-and-design-position)
-5. [Limits and open questions](#5-limits-and-open-questions)
-6. [Screenshot plan](#6-screenshot-plan)
+3. [Limits and open questions](#3-limits-and-open-questions)
 
 ---
 
@@ -37,7 +32,16 @@ flowchart LR
   P --> W[Surface walk: read the memory]
 ```
 
-**TODO:** one hero image: the same stone from number → stone → planet → imprint.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/stone/digits-colour.webp" width="100%" alt="A number becomes a stone"><br><sub>A number becomes a stone</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/chase.webp" width="100%" alt="Stones meet in orbit"><br><sub>Stones meet in orbit</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../assets/system/formed.webp" width="100%" alt="Two become a planet"><br><sub>Two become a planet</sub></td>
+<td width="50%" valign="top"><img src="../assets/surface/card.webp" width="100%" alt="The planet keeps the record"><br><sub>The planet keeps the record</sub></td>
+</tr>
+</table>
 
 ## 2. Class by class
 
@@ -57,30 +61,14 @@ flowchart LR
 | 10 | [PCG 08 · Creatures · evolutionary solvers](Class-10-PCG08-Creatures/README.md) · [slides](https://www.figma.com/deck/8WMU4m21AqR9qvieLyVkvQ/PWB---Class-10?node-id=16-302) | ◐ | Genotype / phenotype as a way to describe digits → stone; no evolution |
 | 11 | [DOC 02 · Debug / visualize](Class-11-DOC02-Debug/README.md) · [slides](https://www.figma.com/deck/2SRbDl6q3G44ISqXNXb4J2) | ✅ | Heatmap, rules, structure, timelapse, collisions, event log, performance |
 
-## 3. Process log
+## 3. Limits and open questions
 
-How the idea and the app changed, with dates, failures and decisions: [process-log.md](../analysis/process-log.md).
-
-## 4. Precedents and design position
-
-Draft in [docs/analysis/precedents-and-position.md](../analysis/precedents-and-position.md). It covers the design position, tropes to avoid, precedents and originality.
-
-## 5. Limits and open questions
-
-- **Performance.** The surface walk and the particle systems are the heaviest parts. **TODO:** numbers from the performance overlay.
-- **Legibility.** With landforms and materials on, it is hard to read the digits back from the shape. The mapping overlay and the debug Structure layer help, but only in Edit.
+- **Performance.** The surface walk is the slowest view, at about 15 frames per second on built-in graphics ([numbers](../project/06-debug.md#performance)).
+- **Legibility.** With landforms and materials on, it is hard to read the digits back from the shape. The mapping overlay and the debug Structure layer help.
 - **Staged collisions.** **Collide with…** plans the meeting point; bodies do not attract each other.
 - **Private memories.** Fossils live in one browser or one account. There is no shared world where strangers' fossils meet.
 - **Agents (Class 08).** Nothing in the world perceives or reacts to anything else.
 
-Longer version and the plan for the rest: [docs/analysis/critique.md](../analysis/critique.md) · [docs/planning/backlog.md](../planning/backlog.md).
+Longer version: [docs/analysis/critique.md](../analysis/critique.md) · [docs/planning/backlog.md](../planning/backlog.md).
 
-## 6. Screenshot plan
-
-All tutorial screenshots go in `docs/assets/tutorials/`, named `cXX-NN-what.png` (for example `c03-02-fbm-only.png`), where `XX` is the slide deck number.
-
-- Same hero fossil everywhere (the one from [final-video.md](../planning/final-video.md)), same window size (1920×1080), Edit palette open only when the step is about a control.
-- Before / after pairs side by side in a two-column table.
-- Each image gets one sentence: what changed, and which control changed it.
-
-The shots for each class are listed in its page under **Screenshots to take**.
+**See also:** [Learning journey](../analysis/learning-journey.md) · [Process log](../analysis/process-log.md) · [Precedents and design position](../analysis/precedents-and-position.md)

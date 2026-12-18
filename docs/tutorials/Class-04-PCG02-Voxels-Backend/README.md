@@ -4,7 +4,7 @@
 
 [← Class 03](../Class-03-PCG01-Maps/README.md) · [Index](../README.md) · [Class 05 →](../Class-05-DOCS01-PCG03-Shaders/README.md)
 
-**Status:** outline · **Slides:** [Class 04 — PCG 02: Voxels · Back end](https://www.figma.com/deck/nGInnCOpuzyqmq9z8mFUod/PWB---Class-04?node-id=16-302)
+**Slides:** [Class 04 — PCG 02: Voxels · Back end](https://www.figma.com/deck/nGInnCOpuzyqmq9z8mFUod/PWB---Class-04?node-id=16-302)
 
 ## In one breath
 
@@ -23,26 +23,30 @@
 | `.env` for keys | `.env.example` → `.env.local` |
 | Hosting | https://pwb-data-fossil.web.app |
 
-## Steps (outline)
+## Steps
 
 1. **Landforms.** Add a Volcano layer, then a Basin layer. Change count, cluster, strength, size.
-2. **Add vs carve.** Same site, volcano vs basin. **TODO:** side-by-side.
+2. **Add vs carve.** A volcano lifts the ground; a basin cuts into it.
 3. **Interior.** Cutaway → Layers → click a layer to open it.
 4. **Why the layers follow the terrain.** Crust and mantle bulge with the surface; deeper layers round off into a sphere.
 5. **Firebase.** Sign in → Save to the tray → Cloud Save → reload → Cloud Load. Point to [FIREBASE.md](../../../data-fossil/FIREBASE.md).
 
-## Screenshots to take
+## Images
 
-- [ ] `c04-01-no-landforms.png` / `c04-02-landforms.png` — the same stone without and with landforms
-- [ ] `c04-03-add-vs-carve.png` — volcano vs basin
-- [ ] `c04-04-cutaway.png` — interior cutaway
-- [ ] `c04-05-layers.png` — exploded layers
-- [ ] `c04-06-sign-in.png` — signed in, Cloud Save / Load
-- [ ] `c04-07-firestore.png` — the saved document in the Firebase console (hide personal data)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../assets/stone/lf-volcano.webp" width="100%" alt="Added: volcano"><br><sub>Added: volcano</sub></td>
+<td width="50%" valign="top"><img src="../../assets/stone/lf-basin.webp" width="100%" alt="Carved: basin"><br><sub>Carved: basin</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../assets/interior/rock-cut.webp" width="100%" alt="Cutaway"><br><sub>Cutaway</sub></td>
+<td width="50%" valign="top"><img src="../../assets/interior/rock-layers.webp" width="100%" alt="Layers pulled apart"><br><sub>Layers pulled apart</sub></td>
+</tr>
+</table>
 
-## Decisions and dead ends (TODO)
+## Decisions
 
-- Why not real voxels and Marching Cubes here? (A displaced sphere is enough for a closed stone; the interior is drawn as layers instead.)
+- **No voxels or Marching Cubes here.** A displaced sphere is enough for a closed stone, and it is simple and fast. The cost is that there are no overhangs or real caves.
 
 ## Code
 

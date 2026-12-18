@@ -16,13 +16,6 @@ Scatter fills areas. Paths connect places. Splines are a compact way to author r
 | **2D → 3D projection** | Draw or generate a polyline in map space, lift it onto the heightfield / mesh |
 | **Mutual influence** | Path follows terrain height — or terrain is flattened / carved along the path |
 
-## Assignment brief (from the deck)
-
-1. Consider what a **spline layer** is for.
-2. What can be represented as **lines**?
-3. How can **2D lines** be projected onto a **3D surface / terrain mesh**?
-4. What is the **influence** of a spline on a mesh — or the mesh on the spline?
-
 ## Design protocol (study checklist)
 
 | Question | Options to explore |
@@ -44,14 +37,7 @@ flowchart TD
   Mask --> Scatter[Ban or attract assets along path]
 ```
 
-## How it plugs into this app
-
-- **Authoring:** **3D World → Splines** — Convert To (Spline / Rivers / Roads), Count, Control points, Meander, Width, Regenerate.
-- **Projection:** UV Catmull-Rom in map space → sample heightfield → 3D curve on the surface.
-- **Ribbon mesh:** extrude a strip along the tangent (roads grey / rivers blue).
-- **Influence:** flatten (roads) or carve (rivers) the heightfield corridor; scatter auto-avoids those masks.
-
-## Suggested acceptance criteria
+## Result
 
 - [x] At least one editable or generated spline visible in 3D
 - [x] Clear 2D→3D projection onto the terrain surface
@@ -67,6 +53,8 @@ Bevy-style PCG panel:
 3. **Convert to:** Spline only (cyan lines + control rings) / Rivers (blue ribbon + carve) / Roads (grey ribbon + flatten).
 4. **Count · Control points · Meander · Width** — then **Regenerate**.
 5. Clear restores the pre-edit heightmap. Scatter auto-avoids road/river corridors.
+
+Each curve is a Catmull-Rom spline in map space. Its height is sampled from the terrain, and a strip is extruded along it to make the ribbon.
 
 ## Related
 

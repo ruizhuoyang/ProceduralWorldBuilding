@@ -4,7 +4,6 @@
 
 [← Class 02](../Class-02-Web-React-Three/README.md) · [Index](../README.md) · [Class 04 →](../Class-04-PCG02-Voxels-Backend/README.md)
 
-**Status:** solid · **Area:** topography  
 **Slides:** [Class 03 — PCG 01: Maps](https://www.figma.com/deck/Hc8vcT9xVjjd1p3sT5xKgQ/PWB---Class-03?node-id=16-302)
 
 ## In one breath

@@ -1,4 +1,4 @@
-﻿# Marching Cubes
+# Marching Cubes
 
 ## What
 

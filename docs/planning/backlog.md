@@ -2,21 +2,16 @@
 
 Features and documentation for Data Fossil. [Docs index](../README.md)
 
-## Now
+## Next, after the course
 
-- [ ] [Final video](final-video.md)
-- [ ] New images: tutorials, and the README gallery images that show the old interface
-- [ ] Frame rates for the surface walk and particles
-- [ ] Final wording of the [design position](../analysis/precedents-and-position.md)
-
-## Next
-
-- [ ] Flocking debris after a collision (Class 08)
-- [ ] A shared system where other people's fossils meet
-- [ ] Gravity between bodies, instead of planned chases
-- [ ] A way to read the number back from a finished planet
-- [ ] Buried layers in the interior, one per impact
-- [ ] Remove the unused ice-plate uniforms (`uPlates`) left from the dropped plate grid
+- **[An open universe](open-universe.md)**: travel to other people's star systems and collide your fossils with theirs. The main next step, with its own page
+- A moment of surprise: something a visitor does not expect after clicking
+- A faster surface walk ([measured](../project/06-debug.md#performance) at 15 frames per second on built-in graphics)
+- Flocking debris after a collision (Class 08)
+- Gravity between bodies, instead of planned chases
+- A way to read the number back from a finished planet
+- Buried layers in the interior, one per impact
+- Remove the unused ice-plate uniforms (`uPlates`) left from the dropped plate grid
 
 ## Done
 
@@ -26,6 +21,7 @@ Features and documentation for Data Fossil. [Docs index](../README.md)
 - Stellar system with collisions and imprints; surface walk with memory cards
 - Crack & shatter
 - Debug layers (Class 11)
+- [Final video](final-video.md), [learning journey](../analysis/learning-journey.md), images for every page
 - About page; Google sign-in, cloud save, hosting
 
 ## Dropped

@@ -4,7 +4,6 @@
 
 [← Class 05](../Class-05-DOCS01-PCG03-Shaders/README.md) · [Index](../README.md) · [Class 07 →](../Class-07-PCG05-Branching/README.md)
 
-**Status:** ready · **Area:** populating the world  
 **Slides:** [Class 06 — PCG 04: Distributions, paths, vector fields & particles](https://www.figma.com/deck/U71zqbp10aK9ev95kpopkZ/PWB---Class-06?node-id=16-302)
 
 ## In one breath

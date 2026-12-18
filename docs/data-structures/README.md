@@ -32,6 +32,13 @@ flowchart LR
 | `PlanetScar` | Where it hit and from which direction, colour, the absorbed `digits` and `memoryNote`, 24-sample outline | [planetFormation.ts](../../data-fossil/src/lib/planetFormation.ts) |
 | `ScarRecord` | Time, host and absorbed names, impact angle and speed, order on the host | [planetFormation.ts](../../data-fossil/src/lib/planetFormation.ts) |
 
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/system/planet-card.webp" width="100%" alt="A planet that carries two records"><br><sub>A planet that carries two records</sub></td>
+<td width="50%" valign="top"><img src="../assets/surface/card.webp" width="100%" alt="One record, read on the ground"><br><sub>One record, read on the ground</sub></td>
+</tr>
+</table>
+
 The list of scars is the planet's history. Each rebuild starts from the original stone and applies every scar again, so errors do not build up. A planet keeps its **latest 8 marks**; older ones drop off.
 
 When two planets merge, the survivor also takes over the impact marks the other one carried. A memory can therefore travel through several collisions.

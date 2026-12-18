@@ -4,7 +4,7 @@
 
 [← Class 10](../Class-10-PCG08-Creatures/README.md) · [Index](../README.md)
 
-**Status:** not implemented · **Slides:** [Class 11 — DOC 02: Debug / visualize](https://www.figma.com/deck/2SRbDl6q3G44ISqXNXb4J2)
+**Slides:** [Class 11 — DOC 02: Debug / visualize](https://www.figma.com/deck/2SRbDl6q3G44ISqXNXb4J2)
 
 ## From the slides
 
@@ -20,11 +20,13 @@ Debugging as a way to *show* a procedural system, not only to fix it:
 
 ## Assignment
 
-- [ ] Visual debugging layers
-- [ ] Tools that help understand the simulation
-- [ ] Reveal the internal data
-- [ ] Reveal the algorithms
-- [ ] Reveal the open challenges (performance, logic conflicts)
+Done in [Data Fossil](../../../docs/tutorials/Class-11-DOC02-Debug/README.md):
+
+- [x] Visual debugging layers
+- [x] Tools that help understand the simulation
+- [x] Reveal the internal data
+- [x] Reveal the algorithms
+- [x] Reveal the open challenges ([what the layers revealed](../../../docs/project/06-debug.md#what-the-layers-revealed))
 
 ## In this project
 

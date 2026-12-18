@@ -18,12 +18,6 @@ A heightmesh alone reads as bare geology. Scattering turns the same height / slo
 | **Oriented to surface** | Align instance up-vector to terrain normal |
 | **Slope limit** | Reject slopes steeper than a max angle (deck example: **33°**) |
 
-## Assignment brief (from the deck)
-
-1. Develop a scattering system that populates the terrain with **different assets**.
-2. Create **layers** that control each asset type. Decide a protocol: Do assets avoid cliffs? Appear near water?
-3. Add **variation** driven by terrain data (leaf coloration, size, density, …).
-
 ## Design protocol (study checklist)
 
 For each asset layer, write down:
@@ -60,7 +54,7 @@ flowchart LR
 | InstancedMesh | [`ThreeCanvas.tsx`](../../src/components/ThreeCanvas.tsx) |
 | UI | [`SidePanel.tsx`](../../src/components/SidePanel.tsx) |
 
-## Acceptance criteria
+## Result
 
 - [x] ≥ 2 asset types with separate control layers (tree, bush, grass)
 - [x] Max slope (default 33° for trees) + height band + optional near-valley

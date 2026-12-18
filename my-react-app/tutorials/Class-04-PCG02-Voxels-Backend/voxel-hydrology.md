@@ -1,4 +1,4 @@
-﻿# Voxel hydrology (heightfield)
+# Voxel hydrology (heightfield)
 
 ## What
 

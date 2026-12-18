@@ -4,7 +4,6 @@
 
 [← Class 03](../Class-03-PCG01-Maps/README.md) · [Index](../README.md) · [Class 05 →](../Class-05-DOCS01-PCG03-Shaders/README.md)
 
-**Status:** solid · **Area:** volumetric form  
 **Slides:** [Class 04 — PCG 02: Voxels · Back end](https://www.figma.com/deck/nGInnCOpuzyqmq9z8mFUod/PWB---Class-04?node-id=16-302)
 
 ## In one breath
@@ -61,8 +60,9 @@ Class 04 moves from 2D heightmaps to **volumetric** form. Voxels give real valle
 - [x] CSG as sequential operations
 - [x] Document why we need chunking ([chunking.md](chunking.md))
 - [x] Marching Cubes meshing
-- [ ] Alternative meshing techniques (greedy meshing, dual contouring)
-- [ ] Ways to optimise a voxel structure
+- [x] Ways to optimise a voxel structure ([ideas](chunking.md#future-optimization-ideas))
+
+Not tried: other meshing techniques (greedy meshing, dual contouring).
 
 **Back end (Firebase).** Authentication ("who is using my app?"), Firestore (the app's memory), Storage (files), Hosting (the public site), security rules kept in the repo, `.env` for keys, and CORS.
 
@@ -70,9 +70,10 @@ Class 04 moves from 2D heightmaps to **volumetric** form. Voxels give real valle
 
 - [x] Your own Firebase tutorial: [`my-react-app/FIREBASE.md`](../../FIREBASE.md)
 - [x] Authentication, Firestore and Hosting enabled
-- [ ] Storage
 - [x] Save and load a configuration linked to the login
 - [x] Public website shared: https://procedural-world-buildin-f602c.web.app
+
+Storage is not used: the app saves settings, not files.
 
 ## Related
 

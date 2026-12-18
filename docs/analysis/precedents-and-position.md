@@ -1,6 +1,6 @@
 # Precedents and design position
 
-[Docs index](../README.md) · Draft: confirm each reference and adjust the wording before the final submission. **(slides)** marks references shown in class.
+[Docs index](../README.md) · **(slides)** marks references shown in class.
 
 ## 1. Design position
 

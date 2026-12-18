@@ -5,7 +5,7 @@ Data Fossil
 
 Final project for **DESIGN 6197/4197 — Procedural World Building**, Fall 2026.
 
-**Live:** https://pwb-data-fossil.web.app · **Docs:** [docs/](../docs/README.md) · **Tutorials:** [docs/tutorials/](../docs/tutorials/README.md) · **Course README:** [../README.md](../README.md)
+**Live:** https://pwb-data-fossil.web.app · **Video:** [watch](https://drive.google.com/file/d/1UQfMeBAsYIQbPRW3432c7rscnxt_nxFb/view) · **Docs:** [docs/](../docs/README.md) · **Tutorials:** [docs/tutorials/](../docs/tutorials/README.md) · **Course README:** [../README.md](../README.md)
 
 <table>
 <tr>
@@ -15,7 +15,7 @@ Final project for **DESIGN 6197/4197 — Procedural World Building**, Fall 2026.
 
 > *What survives of a piece of data once the reason we kept it has faded?*
 
-**Contents:** [Seven fossils](#seven-fossils) · [Concept](#concept) · [The journey](#the-journey) · [1 Make a stone](#1--make-a-stone) · [2 Give it air](#2--give-it-air) · [3 Cut it open](#3--cut-it-open) · [4 Set it in orbit](#4--set-it-in-orbit) · [5 Walk on it](#5--walk-on-it) · [6 Tools](#6--tools) · [7 Debug layers](#7--debug-layers) · [How it's built](#how-its-built) · [Run](#how-to-run) · [Deploy](#how-to-deploy)
+**Contents:** [Seven fossils](#seven-fossils) · [Concept](#concept) · [The journey](#the-journey) · [1 Make a stone](#1--make-a-stone) · [2 Give it air](#2--give-it-air) · [3 Cut it open](#3--cut-it-open) · [4 Set it in orbit](#4--set-it-in-orbit) · [5 Walk on it](#5--walk-on-it) · [6 Tools](#6--tools) · [7 Debug layers](#7--debug-layers) · [Save](#save-and-share) · [Documentation](#documentation) · [How it's built](#how-its-built) · [Run](#how-to-run) · [Deploy](#how-to-deploy)
 
 ---
 
@@ -373,6 +373,9 @@ The panel can also write out the whole recipe, draw its structure, and follow a 
 |------|-----|
 | [Making the world](../docs/project/README.md) | Every step and control, with images |
 | [Docs index](../docs/README.md) | Algorithms, data structures, shaders, critique, style guide, tutorials |
+| [Learning journey](../docs/analysis/learning-journey.md) | Where I started, what went wrong, what I learned |
+| [Next: an open universe](../docs/planning/open-universe.md) | The plan for sharing star systems and colliding with other people's fossils |
+| [Credits and AI use](../docs/credits.md) | What was made with AI, and what was downloaded |
 | [Process log](../docs/analysis/process-log.md) | How the project changed, with turning points |
 
 ---
