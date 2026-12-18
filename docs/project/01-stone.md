@@ -8,7 +8,7 @@ How a number becomes a stone, one control at a time. [Making the world](README.m
 </tr>
 </table>
 
-**On this page:** [Number](#step-1--type-a-number) · [Digits](#step-2--find-the-digits-in-the-stone) · [Shape](#step-3--shape-it) · [Landforms](#step-4--add-landforms) · [Colour](#step-5--colour-it-by-height) · [Light](#step-6--set-the-light) · [Material](#step-7--choose-a-material) · [Save](#step-8--save-it) · [Watch it being built](#watch-it-being-built) · [Break it](#break-it)
+**On this page:** [Number](#step-1--type-a-number) · [Digits](#step-2--find-the-digits-in-the-stone) · [Shape](#step-3--shape-it) · [Landforms](#step-4--add-landforms) · [Colour](#step-5--colour-it-by-height) · [Light](#step-6--set-the-light) · [Material](#step-7--choose-a-material) · [Save](#step-8--save-it)
 
 ## Step 1 · Type a number
 
@@ -16,12 +16,12 @@ Choose a number that meant something: a birthday, an old address, a phone number
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/stone/digits-type.webp" width="100%" alt="1. Type up to 16 digits and an optional note"><br><sub>1. Type up to 16 digits and an optional note</sub></td>
-<td width="50%" valign="top"><img src="../assets/stone/digits-generate.webp" width="100%" alt="2. Generate builds a plain stone from the digits"><br><sub>2. Generate builds a plain stone from the digits</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/digits-type.webp" width="100%" alt="1. Type up to 16 digits and an optional note. The stone on screen is still the default, 1208"><br><sub>1. Type up to 16 digits and an optional note. The stone on screen is still the default, 1208</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/digits-generate.webp" width="100%" alt="2. Press Generate. The stone is rebuilt from 2026"><br><sub>2. Press Generate. The stone is rebuilt from 2026</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../assets/stone/digits-colour.webp" width="100%" alt="3. Colour and shape make it yours"><br><sub>3. Colour and shape make it yours</sub></td>
-<td width="50%" valign="top"><img src="../assets/app/library.webp" width="100%" alt="4. Save it when it looks right"><br><sub>4. Save it when it looks right</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/digits-colour.webp" width="100%" alt="3. Give it colour and shape"><br><sub>3. Give it colour and shape</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/digits-save.webp" width="100%" alt="4. Save it. 2026 appears in the tray"><br><sub>4. Save it. 2026 appears in the tray</sub></td>
 </tr>
 </table>
 
@@ -29,14 +29,8 @@ The digits are hashed into one value, the seed, and every later choice about the
 
 ## Step 2 · Find the digits in the stone
 
-Each digit gets a place on a spiral around the stone and pushes the ground outward there. A 9 is a peak; a 0 stays flat. **Show Mapping** draws a line to each digit. **Digit Strength** sets how far they push.
+Each digit gets a place on a spiral around the stone and pushes the ground outward there. A 9 is a peak; a 0 stays flat. **Digit Strength** sets how far they push. To see which lump is which digit, use [Show Mapping](05-tools.md#show-mapping).
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="../assets/stone/mapping.webp" width="100%" alt="Show Mapping on 0612. Each card is one digit, with its latitude, longitude and height."><br><sub>Show Mapping on 0612. Each card is one digit, with its latitude, longitude and height.</sub></td>
-<td width="50%" valign="top"><img src="../assets/fossils/0612.webp" width="100%" alt="The same stone with mapping off"><br><sub>The same stone with mapping off</sub></td>
-</tr>
-</table>
 <table>
 <tr>
 <td width="50%" valign="top"><img src="../assets/stone/digit-strength-lo.webp" width="100%" alt="Digit Strength 0.00: the digits are hidden"><br><sub>Digit Strength 0.00: the digits are hidden</sub></td>
@@ -138,7 +132,7 @@ A stone can have several colours, and each one sits at an altitude: 0 is the dee
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="../assets/stone/color-alt.webp" width="100%" alt="3. Lower its altitude to 0.45: the orange moves to the slopes"><br><sub>3. Lower its altitude to 0.45: the orange moves to the slopes</sub></td>
-<td width="50%" valign="top"><img src="../assets/stone/tint-hi.webp" width="100%" alt="Height Tint at 1.00 ties every colour to its height"><br><sub>Height Tint at 1.00 ties every colour to its height</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/color-tint.webp" width="100%" alt="4. Lower Height Tint to 0.40: the bands start to mix"><br><sub>4. Lower Height Tint to 0.40: the bands start to mix</sub></td>
 </tr>
 </table>
 
@@ -175,8 +169,8 @@ One slider sets the strength of the main light.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/app/edit.webp" width="100%" alt="Axes and World on"><br><sub>Axes and World on</sub></td>
-<td width="50%" valign="top"><img src="../assets/stone/world.webp" width="100%" alt="Both off"><br><sub>Both off</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/axes-on.webp" width="100%" alt="Axes and World on"><br><sub>Axes and World on</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/axes-off.webp" width="100%" alt="The same stone with both off"><br><sub>The same stone with both off</sub></td>
 </tr>
 </table>
 
@@ -207,73 +201,15 @@ Each one has its own sliders. See [Materials](materials.md). Haze and smoke have
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/app/library.webp" width="100%" alt="Save and Export STL, at the end of the palette"><br><sub>Save and Export STL, at the end of the palette</sub></td>
-<td width="50%" valign="top"><img src="../assets/app/tray.webp" width="100%" alt="Seven saved fossils in the tray. Click one to bring it back."><br><sub>Seven saved fossils in the tray. Click one to bring it back.</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/save-before.webp" width="100%" alt="Save and Export STL are at the end of the palette. The tray is empty"><br><sub>Save and Export STL are at the end of the palette. The tray is empty</sub></td>
+<td width="50%" valign="top"><img src="../assets/stone/save-after.webp" width="100%" alt="After Save, 2026 waits in the tray"><br><sub>After Save, 2026 waits in the tray</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../assets/app/tray.webp" width="100%" alt="A tray with seven fossils. 0612 is open"><br><sub>A tray with seven fossils. 0612 is open</sub></td>
+<td width="50%" valign="top"><img src="../assets/app/tray-open.webp" width="100%" alt="Click another, 10044, to bring it back"><br><sub>Click another, 10044, to bring it back</sub></td>
 </tr>
 </table>
 
-## Watch it being built
-
-**Debug layers → Timelapse build** adds one layer at a time. This is 123. The layers go in this order for a reason: digits go in first and are covered by everything after them, like a fossil under sediment.
-
-<table>
-<tr>
-<td width="50%" valign="top"><img src="../assets/debug/build-1.webp" width="100%" alt="1. An even ball. Nothing recorded yet"><br><sub>1. An even ball. Nothing recorded yet</sub></td>
-<td width="50%" valign="top"><img src="../assets/debug/build-2.webp" width="100%" alt="2. Digits: the data itself"><br><sub>2. Digits: the data itself</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../assets/debug/build-3.webp" width="100%" alt="3. Noise: time wearing it down"><br><sub>3. Noise: time wearing it down</sub></td>
-<td width="50%" valign="top"><img src="../assets/debug/build-4.webp" width="100%" alt="4. Landforms: events larger than the data"><br><sub>4. Landforms: events larger than the data</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../assets/debug/build-5.webp" width="100%" alt="5. Grain: the texture of rock"><br><sub>5. Grain: the texture of rock</sub></td>
-<td width="50%" valign="top"><img src="../assets/debug/build-6.webp" width="100%" alt="6. Colour"><br><sub>6. Colour</sub></td>
-</tr>
-</table>
-
-The **heatmap** shows how much each layer moved the ground. Orange is pushed out, blue is pushed in, black is unchanged. The bars give each layer's share of the whole: in 123, noise makes 75% of the relief and the digits only 3%.
-
-<table>
-<tr>
-<td width="50%" valign="top"><img src="../assets/debug/dominant.webp" width="100%" alt="Dominant: the layer that moved each point most"><br><sub>Dominant: the layer that moved each point most</sub></td>
-<td width="50%" valign="top"><img src="../assets/debug/digits.webp" width="100%" alt="Digits only"><br><sub>Digits only</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../assets/debug/fbm.webp" width="100%" alt="Noise only"><br><sub>Noise only</sub></td>
-<td width="50%" valign="top"><img src="../assets/debug/land.webp" width="100%" alt="Landforms only"><br><sub>Landforms only</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../assets/debug/grain.webp" width="100%" alt="Grain only"><br><sub>Grain only</sub></td>
-<td width="50%" valign="top"><img src="../assets/debug/perf.webp" width="100%" alt="Performance overlay, in the same panel (0612)"><br><sub>Performance overlay, in the same panel (0612)</sub></td>
-</tr>
-</table>
-
-Two more views explain the rules. **Rules & parameters** writes out the whole recipe. **Structure** draws the digit centres and landform sites on the stone. **Wireframe**, in the toolbar, shows the mesh.
-
-<table>
-<tr>
-<td width="50%" valign="top"><img src="../assets/debug/rules.webp" width="100%" alt="Rules & parameters"><br><sub>Rules & parameters</sub></td>
-<td width="50%" valign="top"><img src="../assets/debug/structure.webp" width="100%" alt="Structure"><br><sub>Structure</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../assets/stone/wireframe.webp" width="100%" alt="Wireframe"><br><sub>Wireframe</sub></td>
-<td width="50%" valign="top"><img src="../assets/stone/mapping.webp" width="100%" alt="Show Mapping"><br><sub>Show Mapping</sub></td>
-</tr>
-</table>
-
-## Break it
-
-**Crack & shatter** splits the stone along lines that come from the same seed, so the same stone always breaks the same way. Press the button again to reassemble it.
-
-<table>
-<tr>
-<td width="50%" valign="top"><img src="../assets/stone/crack-1.webp" width="100%" alt="1. Whole"><br><sub>1. Whole</sub></td>
-<td width="50%" valign="top"><img src="../assets/stone/crack-2.webp" width="100%" alt="2. Glowing cracks spread"><br><sub>2. Glowing cracks spread</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../assets/stone/crack-3.webp" width="100%" alt="3. The plates come loose"><br><sub>3. The plates come loose</sub></td>
-<td width="50%" valign="top"><img src="../assets/stone/crack-4.webp" width="100%" alt="4. The inside is exposed"><br><sub>4. The inside is exposed</sub></td>
-</tr>
-</table>
+**Look closer:** [Tools](05-tools.md) for wireframe, mapping and breaking the stone · [Debug layers](06-debug.md) to watch it being built
 
 **In detail:** [Displacement field](../algorithms/displacement-field.md) · [Distributions](../algorithms/distributions.md) · [Voronoi fracture](../algorithms/voronoi-fracture.md) · [Stone shader](../shaders/README.md) · [Topography](topography.md)

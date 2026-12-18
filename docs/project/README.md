@@ -31,6 +31,15 @@ flowchart LR
 
 The last step leads back to the third. Each collision adds a place to visit, so the world is built by going round, not once from start to end.
 
+## Looking closer
+
+Two pages about the instruments, for use at any step.
+
+| Page | Subject |
+|------|---------|
+| [**5 · Tools**](05-tools.md) | Wireframe, mapping, crack and shatter, particles, spin, reset |
+| [**6 · Debug layers**](06-debug.md) | Watch a stone being built, see each rule, follow a collision |
+
 ## Themes
 
 The same world, seen by subject instead of by step.

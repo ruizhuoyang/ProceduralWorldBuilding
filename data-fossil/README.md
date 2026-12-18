@@ -15,7 +15,7 @@ Final project for **DESIGN 6197/4197 — Procedural World Building**, Fall 2026.
 
 > *What survives of a piece of data once the reason we kept it has faded?*
 
-**Contents:** [Seven fossils](#seven-fossils) · [Concept](#concept) · [The journey](#the-journey) · [1 Make a stone](#1--make-a-stone) · [2 Give it air](#2--give-it-air) · [3 Cut it open](#3--cut-it-open) · [4 Set it in orbit](#4--set-it-in-orbit) · [5 Walk on it](#5--walk-on-it) · [See the rules](#see-the-rules) · [How it's built](#how-its-built) · [Run](#how-to-run) · [Deploy](#how-to-deploy)
+**Contents:** [Seven fossils](#seven-fossils) · [Concept](#concept) · [The journey](#the-journey) · [1 Make a stone](#1--make-a-stone) · [2 Give it air](#2--give-it-air) · [3 Cut it open](#3--cut-it-open) · [4 Set it in orbit](#4--set-it-in-orbit) · [5 Walk on it](#5--walk-on-it) · [6 Tools](#6--tools) · [7 Debug layers](#7--debug-layers) · [How it's built](#how-its-built) · [Run](#how-to-run) · [Deploy](#how-to-deploy)
 
 ---
 
@@ -92,12 +92,12 @@ Full walkthrough with every slider: [**The stone**](../docs/project/01-stone.md)
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../docs/assets/stone/digits-type.webp" width="100%" alt="Type digits and an optional note"><br><sub>Type digits and an optional note</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/stone/digits-generate.webp" width="100%" alt="Generate a plain stone"><br><sub>Generate a plain stone</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/digits-type.webp" width="100%" alt="Type digits and an optional note. The default stone, 1208, is still on screen"><br><sub>Type digits and an optional note. The default stone, 1208, is still on screen</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/digits-generate.webp" width="100%" alt="Generate rebuilds it from 2026"><br><sub>Generate rebuilds it from 2026</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../docs/assets/stone/digits-colour.webp" width="100%" alt="Shape and colour it"><br><sub>Shape and colour it</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/app/library.webp" width="100%" alt="Save it when it looks right"><br><sub>Save it when it looks right</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/digits-colour.webp" width="100%" alt="Give it colour and shape"><br><sub>Give it colour and shape</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/digits-save.webp" width="100%" alt="Save it. 2026 appears in the tray"><br><sub>Save it. 2026 appears in the tray</sub></td>
 </tr>
 </table>
 
@@ -136,7 +136,7 @@ Full walkthrough with every slider: [**The stone**](../docs/project/01-stone.md)
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="../docs/assets/stone/color-alt.webp" width="100%" alt="Move it to another altitude"><br><sub>Move it to another altitude</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/stone/tint-hi.webp" width="100%" alt="Height Tint at 1.00 ties every colour to its height"><br><sub>Height Tint at 1.00 ties every colour to its height</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/color-tint.webp" width="100%" alt="Lower Height Tint to mix the bands"><br><sub>Lower Height Tint to mix the bands</sub></td>
 </tr>
 </table>
 
@@ -154,19 +154,6 @@ Full walkthrough with every slider: [**The stone**](../docs/project/01-stone.md)
 <tr>
 <td width="50%" valign="top"><img src="../docs/assets/material/ice.webp" width="100%" alt="Ice"><br><sub>Ice</sub></td>
 <td width="50%" valign="top"><img src="../docs/assets/material/gas.webp" width="100%" alt="Gas giant"><br><sub>Gas giant</sub></td>
-</tr>
-</table>
-
-**Break it.** It splits along lines that come from the same seed.
-
-<table>
-<tr>
-<td width="50%" valign="top"><img src="../docs/assets/stone/crack-1.webp" width="100%" alt="Whole"><br><sub>Whole</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/stone/crack-2.webp" width="100%" alt="Cracks spread"><br><sub>Cracks spread</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../docs/assets/stone/crack-3.webp" width="100%" alt="Plates come loose"><br><sub>Plates come loose</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/stone/crack-4.webp" width="100%" alt="The inside is exposed"><br><sub>The inside is exposed</sub></td>
 </tr>
 </table>
 
@@ -252,16 +239,16 @@ Click fossils in the tray to place them around a star. Each has its own size, di
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../docs/assets/system/one.webp" width="100%" alt="The first stone in orbit"><br><sub>The first stone in orbit</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/system/ellipse.webp" width="100%" alt="An elliptical orbit"><br><sub>An elliptical orbit</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/one.webp" width="100%" alt="1208, the first stone in orbit"><br><sub>1208, the first stone in orbit</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/two.webp" width="100%" alt="666 takes a track further out"><br><sub>666 takes a track further out</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="../docs/assets/system/ellipse.webp" width="100%" alt="An elliptical orbit"><br><sub>An elliptical orbit</sub></td>
 <td width="50%" valign="top"><img src="../docs/assets/system/star-menu.webp" width="100%" alt="Four kinds of star"><br><sub>Four kinds of star</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/system/tilt.webp" width="100%" alt="A tilted orbit"><br><sub>A tilted orbit</sub></td>
 </tr>
 </table>
 
-**Collide with…** sends one stone after another. Steps 1–3 show 123 chasing 666; steps 4–6 show 666 meeting 1208.
+**Collide with…** sends one stone after another. Here 666 is sent after 1208.
 
 <table>
 <tr>
@@ -270,10 +257,10 @@ Click fossils in the tray to place them around a star. Each has its own size, di
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="../docs/assets/system/chase.webp" width="100%" alt="3. It gives chase"><br><sub>3. It gives chase</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/system/flash.webp" width="100%" alt="4. Contact"><br><sub>4. Contact</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/contact.webp" width="100%" alt="4. It catches up"><br><sub>4. It catches up</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../docs/assets/system/heat.webp" width="100%" alt="5. The bodies merge"><br><sub>5. The bodies merge</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/flash.webp" width="100%" alt="5. Contact"><br><sub>5. Contact</sub></td>
 <td width="50%" valign="top"><img src="../docs/assets/system/formed.webp" width="100%" alt="6. Planet 1"><br><sub>6. Planet 1</sub></td>
 </tr>
 </table>
@@ -312,9 +299,30 @@ Every material is a different place to stand.
 
 ---
 
-## See the rules
+## 6 · Tools
 
-**Debug layers** shows how the stone is computed. **Timelapse build** adds one layer at a time; orange is pushed out and blue is pushed in.
+Full walkthrough: [**Tools**](../docs/project/05-tools.md)
+
+The toolbar has ways to look at a stone, and one way to break it.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/tools/wireframe-on.webp" width="100%" alt="Wireframe"><br><sub>Wireframe</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/tools/mapping-on.webp" width="100%" alt="Show Mapping leads to each digit"><br><sub>Show Mapping leads to each digit</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/tools/crack-2.webp" width="100%" alt="Crack: lines that come from the same seed"><br><sub>Crack: lines that come from the same seed</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/tools/crack-4.webp" width="100%" alt="Shatter: the inside is exposed"><br><sub>Shatter: the inside is exposed</sub></td>
+</tr>
+</table>
+
+---
+
+## 7 · Debug layers
+
+Full walkthrough: [**Debug layers**](../docs/project/06-debug.md)
+
+**Timelapse build** adds one rule at a time. Orange is pushed out and blue is pushed in.
 
 <table>
 <tr>
@@ -331,14 +339,16 @@ Every material is a different place to stand.
 </tr>
 </table>
 
+The panel can also write out the whole recipe, draw its structure, and follow a collision.
+
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../docs/assets/stone/mapping.webp" width="100%" alt="Show Mapping finds each digit"><br><sub>Show Mapping finds each digit</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/debug/rules.webp" width="100%" alt="The whole recipe, written out"><br><sub>The whole recipe, written out</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/debug/rules.webp" width="100%" alt="Rules and parameters"><br><sub>Rules and parameters</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/debug/structure.webp" width="100%" alt="Digit centres and landform sites"><br><sub>Digit centres and landform sites</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../docs/assets/debug/structure.webp" width="100%" alt="Digit centres and landform sites"><br><sub>Digit centres and landform sites</sub></td>
-<td width="50%" valign="top"><img src="../docs/assets/stone/wireframe.webp" width="100%" alt="The mesh"><br><sub>The mesh</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/debug/radii.webp" width="100%" alt="Collision radii"><br><sub>Collision radii</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/debug/log.webp" width="100%" alt="Event log"><br><sub>Event log</sub></td>
 </tr>
 </table>
 
@@ -350,7 +360,7 @@ Every material is a different place to stand.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../docs/assets/app/library.webp" width="100%" alt="Save and Export STL"><br><sub>Save and Export STL</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/save-after.webp" width="100%" alt="A saved fossil in the tray"><br><sub>A saved fossil in the tray</sub></td>
 <td width="50%" valign="top"><img src="../docs/assets/system/saved.webp" width="100%" alt="A saved planet, kept above the fossils"><br><sub>A saved planet, kept above the fossils</sub></td>
 </tr>
 </table>

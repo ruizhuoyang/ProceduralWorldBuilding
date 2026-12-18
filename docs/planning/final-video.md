@@ -8,11 +8,11 @@ Replace `[YOUR NUMBER]` and `[YOUR NOTE]` with the hero fossil's digits and note
 
 - [x] Deploy and walk through the live site
 - [x] Choose the hero fossil and its note; save 2–3 others to collide with it
-- [ ] Final look of the hero: 2–3 stone colours, rock or crystal, volcano and ridge only
-- [ ] Record each shot separately: 1080p, full screen, 1 s of stillness at both ends, debug panel closed except in part 2
-- [ ] Edit, with a small caption on each technique shot; voice-over or subtitles; quiet ambient sound
-- [ ] Show it to someone new: can they say what it is after 30 s, and that it is generated?
-- [ ] Upload, and link it at the top of both READMEs
+- [x] Final look of the hero: 2–3 stone colours, rock or crystal, volcano and ridge only
+- [x] Record each shot separately: 1080p, full screen, 1 s of stillness at both ends, debug panel closed except in part 2
+- [x] Edit, with a small caption on each technique shot; voice-over or subtitles; quiet ambient sound
+- [x] Show it to someone new: can they say what it is after 30 s, and that it is generated?
+- [x] Upload, and link it at the top of both READMEs
 
 ## 1. Concept (0:30)
 

@@ -1,8 +1,8 @@
 # 4 · The stellar system
 
-Where stones meet and become planets. [← The surface](03-surface.md) · [Making the world](README.md)
+Where stones meet and become planets. [← The surface](03-surface.md) · [Making the world](README.md) · Next: [Tools →](05-tools.md)
 
-A stone on its own holds one number. To hold more, it has to be hit.
+A stone on its own holds one number. To hold more, it has to be hit. This page follows one pair the whole way: 1208 (gold) and 666 (blue).
 
 **On this page:** [Place](#step-1--place-stones-in-orbit) · [Orbits](#step-2--shape-the-orbits) · [Star](#step-3--choose-the-star) · [Collide](#step-4--send-one-after-another) · [Planet 1](#step-5--two-stones-become-one-planet) · [Return](#step-6--go-back-to-the-ground)
 
@@ -12,27 +12,27 @@ Press **Stellar system**, then click fossils in the tray. Each one takes its own
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/system/empty.webp" width="100%" alt="An empty system, with the fossils waiting in the tray"><br><sub>An empty system, with the fossils waiting in the tray</sub></td>
-<td width="50%" valign="top"><img src="../assets/system/one.webp" width="100%" alt="0612 takes the first track"><br><sub>0612 takes the first track</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/empty.webp" width="100%" alt="1. An empty system, with the fossils waiting in the tray"><br><sub>1. An empty system, with the fossils waiting in the tray</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/one.webp" width="100%" alt="2. 1208 takes the first track"><br><sub>2. 1208 takes the first track</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../assets/system/systems.webp" width="100%" alt="Four stones on separate tracks. + New starts another system"><br><sub>Four stones on separate tracks. "+ New" starts another system</sub></td>
-<td width="50%" valign="top"><img src="../assets/system/radii.webp" width="100%" alt="Debug layers → Collision radii shows how close each pair is"><br><sub>Debug layers → Collision radii shows how close each pair is</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/two.webp" width="100%" alt="3. 666 takes a track further out"><br><sub>3. 666 takes a track further out</sub></td>
+<td width="50%"></td>
 </tr>
 </table>
 
 ## Step 2 · Shape the orbits
 
-Open a stone in the **Bodies** list to change its orbit: size, distance, shape, tilt and pace. **Spread** moves all the tracks apart, and **Motion** stops everything in place.
+Open a stone in the **Bodies** list to change its orbit: size, distance, shape, tilt and pace. **Spread** moves all the tracks apart, and **Motion** stops everything in place. Here both stones are paused, and only 666 is changed.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/system/size.webp" width="100%" alt="Size"><br><sub>Size</sub></td>
-<td width="50%" valign="top"><img src="../assets/system/ellipse.webp" width="100%" alt="Shape: an ellipse, with the star at one focus"><br><sub>Shape: an ellipse, with the star at one focus</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/size.webp" width="100%" alt="Size: 666 grows"><br><sub>Size: 666 grows</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/distance.webp" width="100%" alt="Distance: it moves closer to the star"><br><sub>Distance: it moves closer to the star</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../assets/system/tilt.webp" width="100%" alt="Tilt"><br><sub>Tilt</sub></td>
-<td width="50%" valign="top"><img src="../assets/system/systems.webp" width="100%" alt="Spread 0.90 keeps the tracks far apart"><br><sub>Spread 0.90 keeps the tracks far apart</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/ellipse.webp" width="100%" alt="Shape: an ellipse, with the star at one focus"><br><sub>Shape: an ellipse, with the star at one focus</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/tilt.webp" width="100%" alt="Tilt: its track rises out of the plane"><br><sub>Tilt: its track rises out of the plane</sub></td>
 </tr>
 </table>
 
@@ -40,7 +40,7 @@ Tracks that come too close are a risk: any two stones that touch will merge, eve
 
 ## Step 3 · Choose the star
 
-The star is a ball of 30,000 grains. Each system has its own.
+The star is a ball of 30,000 grains. Each system has its own, and **+ New** starts another system.
 
 <table>
 <tr>
@@ -57,27 +57,25 @@ The star is a ball of 30,000 grains. Each system has its own.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/system/collide-1.webp" width="100%" alt="1. Open 123 and press Collide with…"><br><sub>1. Open 123 and press "Collide with…"</sub></td>
-<td width="50%" valign="top"><img src="../assets/system/collide-2.webp" width="100%" alt="2. Pick a target. The others light up"><br><sub>2. Pick a target. The others light up</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/collide-1.webp" width="100%" alt="1. Open 666 and press Collide with…"><br><sub>1. Open 666 and press "Collide with…"</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/collide-2.webp" width="100%" alt="2. Pick 1208 as the target"><br><sub>2. Pick 1208 as the target</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../assets/system/chase.webp" width="100%" alt="3. 123 joins the track of 666 and speeds up"><br><sub>3. 123 joins the track of 666 and speeds up</sub></td>
-<td width="50%" valign="top"><img src="../assets/system/radii.webp" width="100%" alt="The same chase with Collision radii on"><br><sub>The same chase with Collision radii on</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/chase.webp" width="100%" alt="3. 666 joins the same track and speeds up"><br><sub>3. 666 joins the same track and speeds up</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/contact.webp" width="100%" alt="4. It catches 1208"><br><sub>4. It catches 1208</sub></td>
 </tr>
 </table>
 
 ## Step 5 · Two stones become one planet
 
-Here 666 (blue) has been sent after 1208 (gold).
-
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/system/flash.webp" width="100%" alt="1. Contact: a flash and debris"><br><sub>1. Contact: a flash and debris</sub></td>
-<td width="50%" valign="top"><img src="../assets/system/heat.webp" width="100%" alt="2. The wound glows while the bodies merge"><br><sub>2. The wound glows while the bodies merge</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/flash.webp" width="100%" alt="5. Contact: a flash and debris"><br><sub>5. Contact: a flash and debris</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/heat.webp" width="100%" alt="6. The wound glows where 666 went in"><br><sub>6. The wound glows where 666 went in</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../assets/system/formed.webp" width="100%" alt="3. It cools into a rounder, larger planet"><br><sub>3. It cools into a rounder, larger planet</sub></td>
-<td width="50%" valign="top"><img src="../assets/surface/card.webp" width="100%" alt="4. The mark it left, on the ground"><br><sub>4. The mark it left, on the ground</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/merging.webp" width="100%" alt="7. The two bodies settle into one"><br><sub>7. The two bodies settle into one</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/formed.webp" width="100%" alt="8. A rounder, larger planet, still stained blue"><br><sub>8. A rounder, larger planet, still stained blue</sub></td>
 </tr>
 </table>
 
@@ -104,5 +102,7 @@ Choose the planet and open its [surface](03-surface.md). The mist leads to the l
 <td width="50%" valign="top"><img src="../assets/system/planet-interior.webp" width="100%" alt="Planet 1, cut open"><br><sub>Planet 1, cut open</sub></td>
 </tr>
 </table>
+
+To watch the distance between two stones, or read a log of every hit, see [Debug layers](06-debug.md#watch-a-collision).
 
 **How it is computed:** [Orbits and collisions](../algorithms/orbits-and-collisions.md) · [Data structures](../data-structures/README.md#planet-and-imprints)

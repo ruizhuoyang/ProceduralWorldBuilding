@@ -21,13 +21,13 @@
 </tr>
 </table>
 
-[1 Stone](project/01-stone.md) · [2 Interior](project/02-interior.md) · [3 Surface](project/03-surface.md) · [4 Stellar system](project/04-stellar-system.md) · [Materials](project/materials.md) · [Atmosphere](project/atmosphere.md)
+[1 Stone](project/01-stone.md) · [2 Interior](project/02-interior.md) · [3 Surface](project/03-surface.md) · [4 Stellar system](project/04-stellar-system.md) · [5 Tools](project/05-tools.md) · [6 Debug layers](project/06-debug.md) · [Materials](project/materials.md) · [Atmosphere](project/atmosphere.md)
 
 ## Folders
 
 ```text
 docs/
-├── project/           The world: four steps, then materials, topography, populations, atmosphere
+├── project/           The world: four steps, tools, debug layers, then materials, topography, populations, atmosphere
 ├── algorithms/        How shapes, positions, cracks and collisions are computed
 ├── data-structures/   What a fossil, a planet and an imprint are made of
 ├── shaders/           The GLSL behind stone, smoke and stars
@@ -40,7 +40,7 @@ docs/
 
 | Folder | Pages |
 |--------|-------|
-| [**Project**](project/README.md) | [1 Stone](project/01-stone.md) · [2 Interior](project/02-interior.md) · [3 Surface](project/03-surface.md) · [4 Stellar system](project/04-stellar-system.md) · [Materials](project/materials.md) · [Topography](project/topography.md) · [Populations](project/populations.md) · [Atmosphere](project/atmosphere.md) |
+| [**Project**](project/README.md) | [1 Stone](project/01-stone.md) · [2 Interior](project/02-interior.md) · [3 Surface](project/03-surface.md) · [4 Stellar system](project/04-stellar-system.md) · [5 Tools](project/05-tools.md) · [6 Debug layers](project/06-debug.md) · [Materials](project/materials.md) · [Topography](project/topography.md) · [Populations](project/populations.md) · [Atmosphere](project/atmosphere.md) |
 | **Algorithms** | [Displacement field](algorithms/displacement-field.md) · [Distributions](algorithms/distributions.md) · [Voronoi fracture](algorithms/voronoi-fracture.md) · [Orbits and collisions](algorithms/orbits-and-collisions.md) |
 | **Data structures** | [Fossil, planet, imprint, save format](data-structures/README.md) |
 | **Shaders** | [Stone, smoke and particles](shaders/README.md) |

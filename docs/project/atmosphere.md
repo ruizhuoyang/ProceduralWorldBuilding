@@ -110,8 +110,8 @@ All three also carry some curl, so the haze never moves in plain straight lines.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/particles/color.webp" width="100%" alt="Orange haze on 666"><br><sub>Orange haze on 666</sub></td>
-<td width="50%" valign="top"><img src="../assets/fossils/123.webp" width="100%" alt="Red haze, as saved in 123"><br><sub>Red haze, as saved in 123</sub></td>
+<td width="50%" valign="top"><img src="../assets/particles/color-white.webp" width="100%" alt="White haze on 666"><br><sub>White haze on 666</sub></td>
+<td width="50%" valign="top"><img src="../assets/particles/color-orange.webp" width="100%" alt="The same haze in orange"><br><sub>The same haze in orange</sub></td>
 </tr>
 </table>
 
