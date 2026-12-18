@@ -9,7 +9,7 @@ Final project for **DESIGN 6197/4197 — Procedural World Building**, Fall 2026.
 
 <table>
 <tr>
-<td width="100%" valign="top"><img src="../docs/assets/surface/approach.webp" width="100%" alt="Standing on a planet made from two numbers. The blue smoke marks where 666 struck 1208."><br><sub>Standing on a planet made from two numbers. The blue smoke marks where 666 struck 1208.</sub></td>
+<td width="100%" valign="top"><img src="../docs/assets/app/home.webp" width="100%" alt="The home page. Press Enter to begin"><br><sub>The home page. Press Enter to begin</sub></td>
 </tr>
 </table>
 
@@ -73,7 +73,7 @@ Press **Enter** on the home page. **View / Edit** at the top right opens the edi
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../docs/assets/app/home.webp" width="100%" alt="Home"><br><sub>Home</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/app/edit.webp" width="100%" alt="Edit: the palette that shapes the stone"><br><sub>Edit: the palette that shapes the stone</sub></td>
 <td width="50%" valign="top"><img src="../docs/assets/app/about.webp" width="100%" alt="About: the idea and how it is built"><br><sub>About: the idea and how it is built</sub></td>
 </tr>
 <tr>
