@@ -43,9 +43,11 @@ Splits the stone along lines that come from its seed, so the same stone always b
 <td width="50%" valign="top"><img src="../assets/tools/crack-3.webp" width="100%" alt="3. The plates come loose"><br><sub>3. The plates come loose</sub></td>
 <td width="50%" valign="top"><img src="../assets/tools/crack-4.webp" width="100%" alt="4. The inside is exposed"><br><sub>4. The inside is exposed</sub></td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="../assets/tools/reassembled.webp" width="100%" alt="5. Press again: the stone is whole"><br><sub>5. Press again: the stone is whole</sub></td>
+<td width="50%"></td>
+</tr>
 </table>
-
-<p align="center"><img src="../assets/tools/reassembled.webp" width="50%" alt="5. Press again: the stone is whole"><br><sub>5. Press again: the stone is whole</sub></p>
 
 **How it is computed:** [Voronoi fracture](../algorithms/voronoi-fracture.md)
 

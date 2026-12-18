@@ -77,9 +77,11 @@ Draws the points the rules work from: the centre of each digit and the site of e
 <td width="50%" valign="top"><img src="../assets/debug/rules.webp" width="100%" alt="Rules and parameters"><br><sub>Rules and parameters</sub></td>
 <td width="50%" valign="top"><img src="../assets/debug/structure.webp" width="100%" alt="Structure"><br><sub>Structure</sub></td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="../assets/debug/cells.webp" width="100%" alt="Structure with cracks on"><br><sub>Structure with cracks on</sub></td>
+<td width="50%"></td>
+</tr>
 </table>
-
-<p align="center"><img src="../assets/debug/cells.webp" width="50%" alt="Structure with cracks on"><br><sub>Structure with cracks on</sub></p>
 
 ## Watch a collision
 
