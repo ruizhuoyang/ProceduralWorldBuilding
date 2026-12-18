@@ -5,138 +5,363 @@ Data Fossil
 
 Final project for **DESIGN 6197/4197 — Procedural World Building**, Fall 2026.
 
-**Live:** https://pwb-data-fossil.web.app · **Course README:** [../README.md](../README.md) · **Tutorials:** [docs/tutorials/](../docs/tutorials/README.md) · **Docs:** [docs/](../docs/README.md)
+**Live:** https://pwb-data-fossil.web.app · **Docs:** [docs/](../docs/README.md) · **Tutorials:** [docs/tutorials/](../docs/tutorials/README.md) · **Course README:** [../README.md](../README.md)
 
-![Data Fossil — home page](../docs/assets/00-home.jpg)
+<table>
+<tr>
+<td width="100%" valign="top"><img src="../docs/assets/surface/approach.webp" width="100%" alt="Standing on a planet made from two numbers. The blue smoke marks where 666 struck 1208."><br><sub>Standing on a planet made from two numbers. The blue smoke marks where 666 struck 1208.</sub></td>
+</tr>
+</table>
 
 > *What survives of a piece of data once the reason we kept it has faded?*
+
+**Contents:** [Seven fossils](#seven-fossils) · [Concept](#concept) · [The journey](#the-journey) · [1 Make a stone](#1--make-a-stone) · [2 Give it air](#2--give-it-air) · [3 Cut it open](#3--cut-it-open) · [4 Set it in orbit](#4--set-it-in-orbit) · [5 Walk on it](#5--walk-on-it) · [See the rules](#see-the-rules) · [How it's built](#how-its-built) · [Run](#how-to-run) · [Deploy](#how-to-deploy)
+
+---
+
+## Seven fossils
+
+Seven numbers, each saved as a fossil. Everything you see comes from the digits and the settings; nothing is modelled by hand.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/fossils/6072623930.webp" width="100%" alt="6072623930 · rock in coral and blue, one octave of noise, so the folds stay soft"><br><sub><b>6072623930</b> · rock in coral and blue, one octave of noise, so the folds stay soft</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/fossils/1208.webp" width="100%" alt="1208 · ochre rock under still, white dust"><br><sub><b>1208</b> · ochre rock under still, white dust</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/fossils/0612.webp" width="100%" alt="0612 · seven octaves of noise, pale peaks over dark valleys"><br><sub><b>0612</b> · seven octaves of noise, pale peaks over dark valleys</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/fossils/10044.webp" width="100%" alt="10044 · liquid, blue to violet"><br><sub><b>10044</b> · liquid, blue to violet</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/fossils/666.webp" width="100%" alt="666 · blue rock in a white wind"><br><sub><b>666</b> · blue rock in a white wind</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/fossils/123.webp" width="100%" alt="123 · volcanoes and a basin, in red haze"><br><sub><b>123</b> · volcanoes and a basin, in red haze</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/fossils/14850.webp" width="100%" alt="14850 · metal with mountain ridges. Digit Strength is 0, so its number shapes only the seed"><br><sub><b>14850</b> · metal with mountain ridges. Digit Strength is 0, so its number shapes only the seed</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/app/tray.webp" width="100%" alt="All seven in the tray, with 0612 open"><br><sub>All seven in the tray, with 0612 open</sub></td>
+</tr>
+</table>
 
 ---
 
 ## Concept
 
-Data Fossil explores how digital information persists over time through the metaphor of rock.
+Rock stands for deep geological time. Digital information can be overwritten or deleted in an instant, yet once it is uploaded or stored in a database it seems to acquire an almost "eternal" life. How does it exist after its original purpose has disappeared?
 
-Rock stands for deep geological time; digital information can be refreshed, overwritten or deleted in an instant. Yet once it is uploaded to the cloud or stored in a database, it seems to acquire an almost "eternal" life. That apparent permanence raises a question: how does digital information ultimately exist after its original purpose or context has disappeared?
+The project starts from personally meaningful numbers: phone numbers, birthdays, house numbers. They tie us to people, places and periods of our lives. A relationship ends or we leave a home, but the numbers stay in our memory and in our digital records.
 
-The project starts from personally meaningful numbers — phone numbers, birthdays, house numbers. These sequences tie us to people, places and periods of our lives. A relationship ends or we leave a home, but the numbers stay in our memory and in our digital records.
-
-Visitors enter a number and get a stone. Each digit pushes on its geometry; procedural noise roughens its skin. The stone is a **digital fossil**: a lasting trace of information whose personal meaning may change or fade. Saved fossils can then become planets that orbit, collide and merge — and every impact leaves a crater that still remembers which number made it.
+Visitors enter a number and get a stone. It is a **digital fossil**: a lasting trace of information whose personal meaning may change or fade. Saved fossils become planets that orbit, collide and merge, and every impact leaves a crater that still remembers which number made it.
 
 By bringing geological time into a digital medium, Data Fossil questions the promise of digital eternity and asks what survives when data remains but its meaning is no longer accessible.
 
 ---
 
-## From a number to a planet
+## The journey
 
-Everything is generated from the digits and a seed. Nothing is hand-modelled.
+```mermaid
+flowchart LR
+  N[A number] --> A[Stone]
+  A --> B[Air]
+  A --> C[Interior]
+  A --> D[Orbit]
+  D -->|collision| E[Planet]
+  E --> F[Walk to the record]
+  F --> D
+```
 
-1. **Digits → seed.** The digit string (0–9, up to 16 digits, leading zeros count) is hashed (FNV-1a) into a seed, so the same number always gives the same stone.
-2. **Digits → shape.** Each digit sits on a Fibonacci spiral over an icosphere and pushes the shell outward by `(d / 9) × digit strength`. A `9` makes a bulge; a `0` stays flat.
-3. **Noise → skin.** Seeded 3D fBm wrinkles the surface; **landform layers** (volcano, basin, cave, mountain ridge) add local relief; a fine grain is added in the shader.
-4. **Material → planet class.** One of six materials, ordered like the condensation sequence of a protoplanetary disk (metal, rock, liquid, crystal, ice, gas giant). Each one changes the *geometry* (formation rules) as well as the *look* (a principled-BSDF material).
-5. **Save → tray → stellar system.** Saved fossils orbit a grainy particle star. A collision merges two bodies: the survivor keeps the other's digits and memory note as a crater on its surface.
-6. **Explore.** Walk the surface, open the anatomy interior, or watch the system.
+Press **Enter** on the home page. **View / Edit** at the top right opens the editor. The three buttons at the bottom right open the interior, the surface and the stellar system.
 
----
-
-## Views
-
-The bottom-right buttons switch views; **View / Edit** at the top right toggles the editor.
-
-| View | What you see | How to use it |
-|------|--------------|---------------|
-| **Home** | The landing page with a slowly turning stone | **Enter** opens the app |
-| **View** | The fossil turning in deep space | Drag to orbit, scroll to zoom |
-| **Edit** | The same fossil with the palette on the right, world grid and axes | See *Edit palette* below |
-| **Interior** | An anatomy plate of the planet's layers | **Cutaway / Layers** switch; click a layer to open it |
-| **Surface** | Standing on the crust, low sun, craters at impact sites | **WASD** walk, **Shift** run, drag to look, click a landmark for its memory card |
-| **Stellar system** | Saved fossils orbiting a star | Add fossils from the tray; orbit palette on the right |
-
-### Interior — planet anatomy
-
-![Cutaway](../docs/assets/11-interior-cutaway.jpg)
-
-A quarter of the planet is cut away. The two cut faces show its layers, each labelled with a leader line like an anatomy diagram:
-
-- **Solid worlds** show crust, mantle, molten outer core and a solid metal inner core (the core is a real ball bulging into the cut). Ice, liquid, metal and crystal planets have their own layer stacks (e.g. ice shell → subsurface ocean → rocky mantle → core).
-- **Layers follow the terrain.** The cut faces reach the stone's real outline. Crust and mantle bulge and dip with every lump; deeper layers round off until the core is a sphere.
-- **Gas giants** are drawn as misty shells — cloud deck, molecular hydrogen, glowing metallic hydrogen, a small core — with drifting haze over the cut.
-
-| Layers | One layer opened |
-|--------|------------------|
-| ![Layers](../docs/assets/12-interior-layers.jpg) | ![Layer focus](../docs/assets/13-interior-layer-focus.jpg) |
-
-**Layers** animates the cutaway into an exploded plate: every shell shrinks to a curved slab and the slabs pull apart, crust on top, core at the bottom. **Click a slab** (or its label) to slide it to the centre and open it into a full sphere, with a card giving its depth and a short note. **← All layers** and **Cutaway** go back.
-
-### Surface — walking a planet
-
-| Mountain ridge on rock | Inside a gas giant |
-|------------------------|--------------------|
-| ![Ridge](../docs/assets/18-ridge-surface.jpg) | ![Gas surface](../docs/assets/16-gas-surface.jpg) |
-
-- A low eye height and ~68° field of view so the planet reads large and the horizon stays level.
-- A low-angle sun casts long shadows across the relief and the impact craters.
-- **Each impact is a landmark.** Click it to open its memory card: the fossil's digits and note, latitude/longitude, when it struck, impact angle and speed, crater size, and its journey (shaped → set in orbit → struck the host).
-- **Every planet class has its own environment.** A gas giant has no ground: you float over a sea of clouds under a warm, turbulent sky. A liquid planet is walked as solid water. The other classes keep the starfield.
-
-### Stellar system
-
-![Stellar system](../docs/assets/19-stellar-orbits.jpg)
-
-- Click a fossil in the **Add to system** tray to place it in orbit. Before any collision a planet is labelled with its digits; the first collision forms **Planet 1, 2, …**. Click a planet's name again to rename it.
-- Each planet has its own orbit: **size, distance, shape (circle or ellipse), eccentricity, tilt, pace**. New planets start on a circle.
-- **Collide with…** then click another planet: the mover chases it, and on contact the two merge in an accretion swirl. The survivor carries a crater with the absorbed fossil's memory.
-- Gas giants carry a circling halo of gas; orbit rings and motion can be toggled.
-- Fold a planet's card with its caret, or by clicking outside the list.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/app/home.webp" width="100%" alt="Home"><br><sub>Home</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/app/about.webp" width="100%" alt="About: the idea and how it is built"><br><sub>About: the idea and how it is built</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/app/toolbar.webp" width="100%" alt="Toolbar: wireframe, mapping, crack, particles, spin, debug layers, reset view"><br><sub>Toolbar: wireframe, mapping, crack, particles, spin, debug layers, reset view</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/app/view-buttons.webp" width="100%" alt="Interior, Surface, Stellar system"><br><sub>Interior, Surface, Stellar system</sub></td>
+</tr>
+</table>
 
 ---
 
-## Edit palette
+## 1 · Make a stone
 
-| Section | What it controls |
-|---------|------------------|
-| **Digits** | The number, plus an optional memory note. **Generate** rebuilds the stone from the default planet settings. |
-| **Planet material** | Six material balls. Click one to apply it; click it again to return to plain stone. Each shows its formation zone (AU, frost line, habitable zone), facts, and the sliders that matter for that class. |
-| **Shape** | Digit strength, noise strength and scale, fBm octaves, mesh resolution. |
-| **Landforms** | Up to 8 layers of **volcano / basin / cave / mountain ridge**, each with count, cluster, strength and size. |
-| **Appearance** | Stone colours as a height gradient, height tint, surface grain. |
-| **Lighting** | Key light strength. |
-| **Atmosphere** | Surface particles on a vortex / curl-noise / wind field. |
-| **Library** | **Save** to the tray (up to 12), **Export STL**. |
+Full walkthrough with every slider: [**The stone**](../docs/project/01-stone.md)
 
-### Planet materials
+**Type a number.** The digits become a seed, and the same number with the same settings always gives the same stone.
 
-| Material | Formation rule (geometry) | Look |
-|----------|---------------------------|------|
-| **Metal** | Relief × 0.7, a dense core | Metallic BSDF with oxidised patina |
-| **Rock** | Full relief, digits + noise + landforms | Matte, grainy stone |
-| **Liquid** | Smooth hydrostatic surface, no grain | Clear water, refraction, slow sloshing |
-| **Crystal** | A coarse facet mesh: flat crystal faces | Smoky quartz, transmission, glints |
-| **Ice** | Relief relaxed toward a sphere; escarpments and snowy ridges | Matte wind-packed snow, long meandering cracks |
-| **Gas giant** | No solid relief, oblate spheroid | Flowing belts and zones, a spinning storm, a circling gas halo |
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/digits-type.webp" width="100%" alt="Type digits and an optional note"><br><sub>Type digits and an optional note</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/digits-generate.webp" width="100%" alt="Generate a plain stone"><br><sub>Generate a plain stone</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/digits-colour.webp" width="100%" alt="Shape and colour it"><br><sub>Shape and colour it</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/app/library.webp" width="100%" alt="Save it when it looks right"><br><sub>Save it when it looks right</sub></td>
+</tr>
+</table>
 
-| Ice | Gas giant |
-|-----|-----------|
-| ![Ice](../docs/assets/17-ice.jpg) | ![Gas giant](../docs/assets/15-gas-giant.jpg) |
+**Shape it.** Digits push outward, then noise covers them.
 
-### Toolbar (top right)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/digit-strength-lo.webp" width="100%" alt="Digit Strength 0.00"><br><sub>Digit Strength 0.00</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/digit-strength-hi.webp" width="100%" alt="Digit Strength 0.60: digit 6 breaks out on the left"><br><sub>Digit Strength 0.60: digit 6 breaks out on the left</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/octaves-lo.webp" width="100%" alt="1 octave of noise"><br><sub>1 octave of noise</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/octaves-hi.webp" width="100%" alt="7 octaves of noise"><br><sub>7 octaves of noise</sub></td>
+</tr>
+</table>
 
-Wireframe · digit-mapping overlay · surface particles on/off · play/pause particles · **Debug layers** (per-term relief heatmap, build timelapse, collision radii, performance overlay) · reset view. In Edit, **AXES** toggles the planet's X/Y/Z axes and corner gizmo; **WORLD** toggles the ground grid.
+**Add landforms.** Up to eight layers, each with count, cluster, strength and size.
 
-### Cloud library
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/lf-volcano.webp" width="100%" alt="Volcano"><br><sub>Volcano</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/lf-basin.webp" width="100%" alt="Basin"><br><sub>Basin</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/lf-cave.webp" width="100%" alt="Cave"><br><sub>Cave</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/lf-ridge.webp" width="100%" alt="Mountain ridge"><br><sub>Mountain ridge</sub></td>
+</tr>
+</table>
 
-Sign in with Google under the title, then **Cloud Save / Cloud Load** syncs the tray and orbit settings to Firestore. Local **Save** still writes to this browser only. See [FIREBASE.md](FIREBASE.md).
+**Colour it by height.** Each colour sits at its own altitude.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/color-pick.webp" width="100%" alt="Open a swatch"><br><sub>Open a swatch</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/color-new.webp" width="100%" alt="Change the colour"><br><sub>Change the colour</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/color-alt.webp" width="100%" alt="Move it to another altitude"><br><sub>Move it to another altitude</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/tint-hi.webp" width="100%" alt="Height Tint at 1.00 ties every colour to its height"><br><sub>Height Tint at 1.00 ties every colour to its height</sub></td>
+</tr>
+</table>
+
+**Choose a material.** Each one changes the shape rules as well as the surface. [All six, with their sliders →](../docs/project/materials.md)
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/material/metal.webp" width="100%" alt="Metal"><br><sub>Metal</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/material/rock.webp" width="100%" alt="Rock, recoloured"><br><sub>Rock, recoloured</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/material/liquid.webp" width="100%" alt="Liquid"><br><sub>Liquid</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/material/crystal.webp" width="100%" alt="Crystal"><br><sub>Crystal</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/material/ice.webp" width="100%" alt="Ice"><br><sub>Ice</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/material/gas.webp" width="100%" alt="Gas giant"><br><sub>Gas giant</sub></td>
+</tr>
+</table>
+
+**Break it.** It splits along lines that come from the same seed.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/crack-1.webp" width="100%" alt="Whole"><br><sub>Whole</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/crack-2.webp" width="100%" alt="Cracks spread"><br><sub>Cracks spread</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/crack-3.webp" width="100%" alt="Plates come loose"><br><sub>Plates come loose</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/crack-4.webp" width="100%" alt="The inside is exposed"><br><sub>The inside is exposed</sub></td>
+</tr>
+</table>
+
+---
+
+## 2 · Give it air
+
+Full walkthrough: [**Atmosphere**](../docs/project/atmosphere.md)
+
+Up to 36,000 particles drift over the surface, carried by one of three fields. Each image on the right lays 24 frames over each other, like a long exposure, so the paths show.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/particles/vortex.webp" width="100%" alt="Vortex spins around the axis"><br><sub><b>Vortex</b> spins around the axis</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/particles/vortex-trail.webp" width="100%" alt="Vortex, 24 frames"><br><sub>Vortex, 24 frames</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/particles/curl.webp" width="100%" alt="Curl noise twists into plumes"><br><sub><b>Curl noise</b> twists into plumes</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/particles/curl-trail.webp" width="100%" alt="Curl noise, 24 frames"><br><sub>Curl noise, 24 frames</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/particles/wind.webp" width="100%" alt="Wind piles up on one side"><br><sub><b>Wind</b> piles up on one side</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/particles/wind-trail.webp" width="100%" alt="Wind, 24 frames"><br><sub>Wind, 24 frames</sub></td>
+</tr>
+</table>
+
+Amount, height, size, speed, glow and colour each have a control.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/particles/amount-lo.webp" width="100%" alt="Amount 0.20"><br><sub>Amount 0.20</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/particles/amount-hi.webp" width="100%" alt="Amount 2.00"><br><sub>Amount 2.00</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/particles/size-lo.webp" width="100%" alt="Size 0.08: dust"><br><sub>Size 0.08: dust</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/particles/size-hi.webp" width="100%" alt="Size 0.50: fog"><br><sub>Size 0.50: fog</sub></td>
+</tr>
+</table>
+
+---
+
+## 3 · Cut it open
+
+Full walkthrough: [**The interior**](../docs/project/02-interior.md)
+
+**Cutaway** removes a quarter of the planet. **Layers** pulls the shells apart, and clicking one opens it into a full sphere.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/interior/rock-cut.webp" width="100%" alt="Cutaway"><br><sub>Cutaway</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/interior/rock-layers.webp" width="100%" alt="Layers"><br><sub>Layers</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/interior/mantle.webp" width="100%" alt="One layer opened"><br><sub>One layer opened</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/interior/outer-core.webp" width="100%" alt="Another layer: the liquid outer core"><br><sub>Another layer: the liquid outer core</sub></td>
+</tr>
+</table>
+
+Each material has its own layers.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/interior/metal-cut.webp" width="100%" alt="Metal"><br><sub>Metal</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/interior/liquid-cut.webp" width="100%" alt="Liquid"><br><sub>Liquid</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/interior/crystal-cut.webp" width="100%" alt="Crystal"><br><sub>Crystal</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/interior/ice-cut.webp" width="100%" alt="Ice"><br><sub>Ice</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/interior/gas-cut.webp" width="100%" alt="Gas giant"><br><sub>Gas giant</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/planet-interior.webp" width="100%" alt="A planet made from two stones"><br><sub>A planet made from two stones</sub></td>
+</tr>
+</table>
+
+---
+
+## 4 · Set it in orbit
+
+Full walkthrough: [**The stellar system**](../docs/project/04-stellar-system.md)
+
+Click fossils in the tray to place them around a star. Each has its own size, distance, shape, tilt and pace.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/system/one.webp" width="100%" alt="The first stone in orbit"><br><sub>The first stone in orbit</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/ellipse.webp" width="100%" alt="An elliptical orbit"><br><sub>An elliptical orbit</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/system/star-menu.webp" width="100%" alt="Four kinds of star"><br><sub>Four kinds of star</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/tilt.webp" width="100%" alt="A tilted orbit"><br><sub>A tilted orbit</sub></td>
+</tr>
+</table>
+
+**Collide with…** sends one stone after another. Steps 1–3 show 123 chasing 666; steps 4–6 show 666 meeting 1208.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/system/collide-1.webp" width="100%" alt="1. Choose the stone to send"><br><sub>1. Choose the stone to send</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/collide-2.webp" width="100%" alt="2. Pick a target"><br><sub>2. Pick a target</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/system/chase.webp" width="100%" alt="3. It gives chase"><br><sub>3. It gives chase</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/flash.webp" width="100%" alt="4. Contact"><br><sub>4. Contact</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/system/heat.webp" width="100%" alt="5. The bodies merge"><br><sub>5. The bodies merge</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/formed.webp" width="100%" alt="6. Planet 1"><br><sub>6. Planet 1</sub></td>
+</tr>
+</table>
+
+---
+
+## 5 · Walk on it
+
+Full walkthrough: [**The surface**](../docs/project/03-surface.md)
+
+**WASD** to walk, **Shift** to run, drag to look. Mist leads to the newest impact first, then back to the number the planet began from. Click a mark to open its memory card.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/surface/card.webp" width="100%" alt="The memory card of 666"><br><sub>The memory card of 666</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/surface/origin.webp" width="100%" alt="The origin: 1208"><br><sub>The origin: 1208</sub></td>
+</tr>
+</table>
+
+Every material is a different place to stand.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/surface/rock.webp" width="100%" alt="Rock"><br><sub>Rock</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/surface/metal.webp" width="100%" alt="Metal"><br><sub>Metal</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/surface/liquid.webp" width="100%" alt="Liquid"><br><sub>Liquid</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/surface/crystal.webp" width="100%" alt="Crystal"><br><sub>Crystal</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/surface/ice.webp" width="100%" alt="Ice"><br><sub>Ice</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/surface/gas.webp" width="100%" alt="Gas giant"><br><sub>Gas giant</sub></td>
+</tr>
+</table>
+
+---
+
+## See the rules
+
+**Debug layers** shows how the stone is computed. **Timelapse build** adds one layer at a time; orange is pushed out and blue is pushed in.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/debug/build-1.webp" width="100%" alt="Sphere"><br><sub>Sphere</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/debug/build-2.webp" width="100%" alt="+ Digits"><br><sub>+ Digits</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/debug/build-3.webp" width="100%" alt="+ Noise"><br><sub>+ Noise</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/debug/build-4.webp" width="100%" alt="+ Landforms"><br><sub>+ Landforms</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/debug/build-5.webp" width="100%" alt="+ Grain"><br><sub>+ Grain</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/debug/build-6.webp" width="100%" alt="+ Colour"><br><sub>+ Colour</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/stone/mapping.webp" width="100%" alt="Show Mapping finds each digit"><br><sub>Show Mapping finds each digit</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/debug/rules.webp" width="100%" alt="The whole recipe, written out"><br><sub>The whole recipe, written out</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/debug/structure.webp" width="100%" alt="Digit centres and landform sites"><br><sub>Digit centres and landform sites</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/stone/wireframe.webp" width="100%" alt="The mesh"><br><sub>The mesh</sub></td>
+</tr>
+</table>
+
+---
+
+## Save and share
+
+**Save** keeps up to 12 fossils in this browser. **Export STL** downloads the mesh. Sign in with Google for **Cloud Save / Cloud Load**, which syncs the tray and orbit settings to Firestore. See [FIREBASE.md](FIREBASE.md).
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../docs/assets/app/library.webp" width="100%" alt="Save and Export STL"><br><sub>Save and Export STL</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/system/saved.webp" width="100%" alt="A saved planet, kept above the fossils"><br><sub>A saved planet, kept above the fossils</sub></td>
+</tr>
+</table>
 
 ---
 
 ## Documentation
 
-All documentation is in [docs/](../docs/README.md), next to this folder.
-
 | Read | For |
 |------|-----|
-| [Making the world](../docs/project/README.md) | One number, from [stone](../docs/project/01-stone.md) to [interior](../docs/project/02-interior.md), [surface](../docs/project/03-surface.md) and [stellar system](../docs/project/04-stellar-system.md) |
+| [Making the world](../docs/project/README.md) | Every step and control, with images |
 | [Docs index](../docs/README.md) | Algorithms, data structures, shaders, critique, style guide, tutorials |
 | [Process log](../docs/analysis/process-log.md) | How the project changed, with turning points |
 
@@ -230,27 +455,3 @@ firebase deploy --only hosting,firestore:rules    # when firestore.rules changed
 ```
 
 The live URL stays **https://pwb-data-fossil.web.app**. The Firebase CLI must be signed in with an account that has access to the project.
-
----
-
-## Gallery
-
-Default seed **1208**. Stone gradient: charcoal `#31312F` (low), slate `#8E9398` (mid), sand `#C4B49A` (high).
-
-| View — base rock | Edit — palette |
-|------------------|----------------|
-| ![View](../docs/assets/01-view.png) | ![Edit](../docs/assets/02-edit.png) |
-
-| Two stone colours | Three stone colours |
-|-------------------|---------------------|
-| ![Two colours](../docs/assets/03-color-2.png) | ![Three colours](../docs/assets/04-color-3.png) |
-
-| Landforms — volcano and basin | Atmosphere particles |
-|-------------------------------|----------------------|
-| ![Landforms](../docs/assets/05-landforms.png) | ![Atmosphere](../docs/assets/06-atmosphere.png) |
-
-| Digit mapping overlay | Gas giant interior |
-|-----------------------|--------------------|
-| ![Mapping](../docs/assets/07-mapping.png) | ![Gas interior](../docs/assets/14-interior-gas.jpg) |
-
-**Digit mapping** places each digit of `1208` on its Fibonacci region. The first six screenshots are from an earlier version of the interface; the stone itself is generated the same way.

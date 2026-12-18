@@ -18,6 +18,17 @@ flowchart LR
 | [**3 · The surface**](03-surface.md) | Land and walk | Leads you through mist to each record, newest first |
 | [**4 · The stellar system**](04-stellar-system.md) | Set stones in orbit and send one after another | Merges two stones into a planet and writes the impact on its ground |
 
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/stone/digits-colour.webp" width="100%" alt="1 · The stone"><br><sub>1 · The stone</sub></td>
+<td width="50%" valign="top"><img src="../assets/interior/rock-cut.webp" width="100%" alt="2 · The interior"><br><sub>2 · The interior</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../assets/surface/approach.webp" width="100%" alt="3 · The surface"><br><sub>3 · The surface</sub></td>
+<td width="50%" valign="top"><img src="../assets/system/chase.webp" width="100%" alt="4 · The stellar system"><br><sub>4 · The stellar system</sub></td>
+</tr>
+</table>
+
 The last step leads back to the third. Each collision adds a place to visit, so the world is built by going round, not once from start to end.
 
 ## Themes
@@ -26,6 +37,7 @@ The same world, seen by subject instead of by step.
 
 | Page | Subject |
 |------|---------|
+| [Materials](materials.md) | Six kinds of planet, with every slider |
 | [Topography](topography.md) | Digits, noise, landforms and craters as ground |
 | [Populations](populations.md) | What there is more than one of, and what places it |
-| [Atmosphere](atmosphere.md) | Haze, smoke, gas giants and space |
+| [Atmosphere](atmosphere.md) | The particle system and its three fields, smoke, gas giants and space |

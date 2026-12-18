@@ -51,13 +51,16 @@ Labels are small (9–12 px), uppercase, with wide letter spacing. Anything that
 
 ## Images for the docs
 
-Use one fossil for a whole set, hide the panels unless the image is about a control, and put before and after side by side. Save to `docs/assets/`.
+Every image is 1600 × 900 and shows the whole interface. Use a saved fossil with colour and material, never the plain grey stone unless the text is about it. Change one control at a time, put low and high side by side, and mark the control with an amber frame. Save as WebP in a subject folder under `docs/assets/`.
 
 ## How it got here
 
-| Before (October) | Now |
-|------------------|-----|
-| ![Earlier light interface](../assets/02-edit.png) | ![Current dark interface](../assets/19-stellar-orbits.jpg) |
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../assets/style/before.webp" width="100%" alt="Before (October)"><br><sub>Before (October)</sub></td>
+<td width="50%" valign="top"><img src="../assets/app/edit.webp" width="100%" alt="Now"><br><sub>Now</sub></td>
+</tr>
+</table>
 
 The first interface was a light studio with grey panels. On 2026-11-18 it became dark, because the stones had become planets and needed a space to be in. Solid gold buttons became faint fills in the same change.
 

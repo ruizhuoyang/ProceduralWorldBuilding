@@ -10,16 +10,24 @@
 
 [**Making the world**](project/README.md) follows one number through the whole project:
 
-| 1 | 2 | 3 | 4 |
-|---|---|---|---|
-| [![Stone](assets/20-digit-strength.webp)](project/01-stone.md) | [![Interior](assets/11-interior-cutaway.jpg)](project/02-interior.md) | [![Surface](assets/18-ridge-surface.jpg)](project/03-surface.md) | [![Stellar system](assets/23-stellar-tracks.webp)](project/04-stellar-system.md) |
-| [**The stone**](project/01-stone.md) — digits build the shape | [**The interior**](project/02-interior.md) — layers under the crust | [**The surface**](project/03-surface.md) — walking to the records | [**The stellar system**](project/04-stellar-system.md) — stones merge into planets |
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/stone/digits-colour.webp" width="100%" alt="1 · The stone — digits build the shape"><br><sub><b>1 · The stone</b> — digits build the shape</sub></td>
+<td width="50%" valign="top"><img src="assets/interior/rock-cut.webp" width="100%" alt="2 · The interior — layers under the crust"><br><sub><b>2 · The interior</b> — layers under the crust</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="assets/surface/approach.webp" width="100%" alt="3 · The surface — walking to the records"><br><sub><b>3 · The surface</b> — walking to the records</sub></td>
+<td width="50%" valign="top"><img src="assets/system/chase.webp" width="100%" alt="4 · The stellar system — stones merge into planets"><br><sub><b>4 · The stellar system</b> — stones merge into planets</sub></td>
+</tr>
+</table>
+
+[1 Stone](project/01-stone.md) · [2 Interior](project/02-interior.md) · [3 Surface](project/03-surface.md) · [4 Stellar system](project/04-stellar-system.md) · [Materials](project/materials.md) · [Atmosphere](project/atmosphere.md)
 
 ## Folders
 
 ```text
 docs/
-├── project/           The world: four steps, then topography, populations, atmosphere
+├── project/           The world: four steps, then materials, topography, populations, atmosphere
 ├── algorithms/        How shapes, positions, cracks and collisions are computed
 ├── data-structures/   What a fossil, a planet and an imprint are made of
 ├── shaders/           The GLSL behind stone, smoke and stars
@@ -32,7 +40,7 @@ docs/
 
 | Folder | Pages |
 |--------|-------|
-| [**Project**](project/README.md) | [1 Stone](project/01-stone.md) · [2 Interior](project/02-interior.md) · [3 Surface](project/03-surface.md) · [4 Stellar system](project/04-stellar-system.md) · [Topography](project/topography.md) · [Populations](project/populations.md) · [Atmosphere](project/atmosphere.md) |
+| [**Project**](project/README.md) | [1 Stone](project/01-stone.md) · [2 Interior](project/02-interior.md) · [3 Surface](project/03-surface.md) · [4 Stellar system](project/04-stellar-system.md) · [Materials](project/materials.md) · [Topography](project/topography.md) · [Populations](project/populations.md) · [Atmosphere](project/atmosphere.md) |
 | **Algorithms** | [Displacement field](algorithms/displacement-field.md) · [Distributions](algorithms/distributions.md) · [Voronoi fracture](algorithms/voronoi-fracture.md) · [Orbits and collisions](algorithms/orbits-and-collisions.md) |
 | **Data structures** | [Fossil, planet, imprint, save format](data-structures/README.md) |
 | **Shaders** | [Stone, smoke and particles](shaders/README.md) |
