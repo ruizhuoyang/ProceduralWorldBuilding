@@ -45,3 +45,5 @@ dist-ssr/
 .vite/
 coverage/
 
+# Local editor / tool settings
+.claude/
