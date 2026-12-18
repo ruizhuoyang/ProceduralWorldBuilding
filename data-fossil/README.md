@@ -73,8 +73,8 @@ Press **Enter** on the home page. **View / Edit** at the top right opens the edi
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../docs/assets/app/edit.webp" width="100%" alt="Edit: the palette that shapes the stone"><br><sub>Edit: the palette that shapes the stone</sub></td>
 <td width="50%" valign="top"><img src="../docs/assets/app/about.webp" width="100%" alt="About: the idea and how it is built"><br><sub>About: the idea and how it is built</sub></td>
+<td width="50%" valign="top"><img src="../docs/assets/app/edit.webp" width="100%" alt="Edit: the palette that shapes the stone"><br><sub>Edit: the palette that shapes the stone</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="../docs/assets/app/toolbar.webp" width="100%" alt="Toolbar: wireframe, mapping, crack, particles, spin, debug layers, reset view"><br><sub>Toolbar: wireframe, mapping, crack, particles, spin, debug layers, reset view</sub></td>
