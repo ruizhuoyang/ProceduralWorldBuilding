@@ -21,28 +21,27 @@ This repository is not a single app. It holds two independent projects:
 
 ```text
 pwb_class_01/
-├── my-react-app/          Course app: Class 01–06 world (Vite + React + Three.js)
-├── data-fossil/           Final project: Data Fossil (Vite + React + Three.js + Firebase)
-│   └── docs/
-│       ├── algorithms/      Displacement, distributions, fracture, collisions
-│       ├── data-structures/ Fossil, planet, imprint, save format
-│       ├── shaders/         Stone, smoke and particle shaders
-│       ├── project/         Topography, populations, atmosphere, interior, stellar system
-│       ├── analysis/        Critique, precedents and design position
-│       ├── style-guide/     Colour, type and interface rules
-│       ├── planning/        Backlog, final video
-│       └── assets/          Images
-├── Tutorials/             Study notes, one folder per project
-│   ├── Procedural-World/  Course: Class 01–06, one folder per class
-│   └── Data-Fossil/       Final: how each class technique is used, one folder per class
+├── docs/                  Data Fossil documentation — start here
+│   ├── project/           Making the world: stone → interior → surface → stellar system
+│   ├── algorithms/        Displacement, distributions, fracture, collisions
+│   ├── data-structures/   Fossil, planet, imprint, save format
+│   ├── shaders/           Stone, smoke and particle shaders
+│   ├── analysis/          Critique, design position, process log
+│   ├── style-guide/       Colour, type and interface rules
+│   ├── tutorials/         How Data Fossil uses each class
+│   ├── planning/          Backlog, final video
+│   └── assets/            Images
+├── data-fossil/           Final project: the Data Fossil app
+├── my-react-app/          Course project: the Procedural World app
+│   └── tutorials/         Course notes, one folder per class
 └── README.md              This page
 ```
 
 | Path | What it is |
 |------|------------|
-| `my-react-app/` | **Procedural World** — the course app. 2D terrain, 3D world, voxel terrain and water shaders, one view per class. |
-| `data-fossil/` | **Data Fossil** — the final project. Digits → rock → planet, with surface walk, anatomy interior and a stellar system. |
-| `Tutorials/` | Study notes for both projects, following the course slides. `Procedural-World/` covers Class 01–06 in the course app; `Data-Fossil/` covers how the final project uses each technique. Start at [Tutorials/README.md](Tutorials/README.md). |
+| [`docs/`](docs/README.md) | Everything about **Data Fossil**: how the world is made, how it works, and why. |
+| [`data-fossil/`](data-fossil/README.md) | **Data Fossil** — the final project. Digits → rock → planet, with surface walk, anatomy interior and a stellar system. |
+| [`my-react-app/`](my-react-app/README.md) | **Procedural World** — the course app. 2D terrain, 3D world, voxel terrain and water shaders, with its own [tutorials](my-react-app/tutorials/README.md). |
 
 The two apps do not share code. Each has its own `package.json`, build, and Firebase Hosting site.
 
@@ -97,5 +96,5 @@ Add `,firestore:rules` to the `--only` list when the Firestore rules changed. Th
 
 - **[Procedural World — course README](my-react-app/README.md)**: views, architecture, and the class-by-class map.
 - **[Data Fossil — final project README](data-fossil/README.md)**: concept, how a number becomes a planet, every view, source map, and gallery.
-- **[Data Fossil — docs](data-fossil/docs/README.md)**: algorithms, data structures, shaders, the world, critique, and style guide.
-- **[Tutorials](Tutorials/README.md)**: [Procedural World](Tutorials/Procedural-World/README.md) (course, Class 01–06) and [Data Fossil](Tutorials/Data-Fossil/README.md) (final, class by class).
+- **[Data Fossil — docs](docs/README.md)**: how the world is made, algorithms, data structures, shaders, critique, style guide, tutorials.
+- **Tutorials**: [Procedural World](my-react-app/tutorials/README.md) (course) and [Data Fossil](docs/tutorials/README.md) (final), one folder per class.

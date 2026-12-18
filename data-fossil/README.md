@@ -5,9 +5,9 @@ Data Fossil
 
 Final project for **DESIGN 6197/4197 — Procedural World Building**, Fall 2026.
 
-**Live:** https://pwb-data-fossil.web.app · **Course README:** [../README.md](../README.md) · **Tutorials:** [../Tutorials/Data-Fossil](../Tutorials/Data-Fossil/README.md) · **Docs:** [docs/](docs/README.md)
+**Live:** https://pwb-data-fossil.web.app · **Course README:** [../README.md](../README.md) · **Tutorials:** [docs/tutorials/](../docs/tutorials/README.md) · **Docs:** [docs/](../docs/README.md)
 
-![Data Fossil — home page](docs/assets/00-home.jpg)
+![Data Fossil — home page](../docs/assets/00-home.jpg)
 
 > *What survives of a piece of data once the reason we kept it has faded?*
 
@@ -55,7 +55,7 @@ The bottom-right buttons switch views; **View / Edit** at the top right toggles 
 
 ### Interior — planet anatomy
 
-![Cutaway](docs/assets/11-interior-cutaway.jpg)
+![Cutaway](../docs/assets/11-interior-cutaway.jpg)
 
 A quarter of the planet is cut away. The two cut faces show its layers, each labelled with a leader line like an anatomy diagram:
 
@@ -65,7 +65,7 @@ A quarter of the planet is cut away. The two cut faces show its layers, each lab
 
 | Layers | One layer opened |
 |--------|------------------|
-| ![Layers](docs/assets/12-interior-layers.jpg) | ![Layer focus](docs/assets/13-interior-layer-focus.jpg) |
+| ![Layers](../docs/assets/12-interior-layers.jpg) | ![Layer focus](../docs/assets/13-interior-layer-focus.jpg) |
 
 **Layers** animates the cutaway into an exploded plate: every shell shrinks to a curved slab and the slabs pull apart, crust on top, core at the bottom. **Click a slab** (or its label) to slide it to the centre and open it into a full sphere, with a card giving its depth and a short note. **← All layers** and **Cutaway** go back.
 
@@ -73,7 +73,7 @@ A quarter of the planet is cut away. The two cut faces show its layers, each lab
 
 | Mountain ridge on rock | Inside a gas giant |
 |------------------------|--------------------|
-| ![Ridge](docs/assets/18-ridge-surface.jpg) | ![Gas surface](docs/assets/16-gas-surface.jpg) |
+| ![Ridge](../docs/assets/18-ridge-surface.jpg) | ![Gas surface](../docs/assets/16-gas-surface.jpg) |
 
 - A low eye height and ~68° field of view so the planet reads large and the horizon stays level.
 - A low-angle sun casts long shadows across the relief and the impact craters.
@@ -82,7 +82,7 @@ A quarter of the planet is cut away. The two cut faces show its layers, each lab
 
 ### Stellar system
 
-![Stellar system](docs/assets/19-stellar-orbits.jpg)
+![Stellar system](../docs/assets/19-stellar-orbits.jpg)
 
 - Click a fossil in the **Add to system** tray to place it in orbit. Before any collision a planet is labelled with its digits; the first collision forms **Planet 1, 2, …**. Click a planet's name again to rename it.
 - Each planet has its own orbit: **size, distance, shape (circle or ellipse), eccentricity, tilt, pace**. New planets start on a circle.
@@ -118,7 +118,7 @@ A quarter of the planet is cut away. The two cut faces show its layers, each lab
 
 | Ice | Gas giant |
 |-----|-----------|
-| ![Ice](docs/assets/17-ice.jpg) | ![Gas giant](docs/assets/15-gas-giant.jpg) |
+| ![Ice](../docs/assets/17-ice.jpg) | ![Gas giant](../docs/assets/15-gas-giant.jpg) |
 
 ### Toolbar (top right)
 
@@ -132,15 +132,13 @@ Sign in with Google under the title, then **Cloud Save / Cloud Load** syncs the 
 
 ## Documentation
 
-| Section | What it covers |
-|---------|----------------|
-| Algorithms | [Displacement field](docs/algorithms/displacement-field.md), [distributions](docs/algorithms/distributions.md), [Voronoi fracture](docs/algorithms/voronoi-fracture.md), [orbits and collisions](docs/algorithms/orbits-and-collisions.md) |
-| [Data structures](docs/data-structures/README.md) | Fossil, planet, imprint, save format |
-| [Shaders](docs/shaders/README.md) | Stone, smoke and particles |
-| Project | [Topography](docs/project/topography.md), [populations](docs/project/populations.md), [atmosphere](docs/project/atmosphere.md), [interior](docs/project/interior.md), [stellar system](docs/project/stellar-system.md) |
-| Analysis | [Critique](docs/analysis/critique.md), [precedents and design position](docs/analysis/precedents-and-position.md) |
-| [Style guide](docs/style-guide/README.md) | Colour, type and interface rules |
-| [Process log](../Tutorials/Data-Fossil/process-log.md) | How the project changed, with turning points |
+All documentation is in [docs/](../docs/README.md), next to this folder.
+
+| Read | For |
+|------|-----|
+| [Making the world](../docs/project/README.md) | One number, from [stone](../docs/project/01-stone.md) to [interior](../docs/project/02-interior.md), [surface](../docs/project/03-surface.md) and [stellar system](../docs/project/04-stellar-system.md) |
+| [Docs index](../docs/README.md) | Algorithms, data structures, shaders, critique, style guide, tutorials |
+| [Process log](../docs/analysis/process-log.md) | How the project changed, with turning points |
 
 ---
 
@@ -241,18 +239,18 @@ Default seed **1208**. Stone gradient: charcoal `#31312F` (low), slate `#8E9398`
 
 | View — base rock | Edit — palette |
 |------------------|----------------|
-| ![View](docs/assets/01-view.png) | ![Edit](docs/assets/02-edit.png) |
+| ![View](../docs/assets/01-view.png) | ![Edit](../docs/assets/02-edit.png) |
 
 | Two stone colours | Three stone colours |
 |-------------------|---------------------|
-| ![Two colours](docs/assets/03-color-2.png) | ![Three colours](docs/assets/04-color-3.png) |
+| ![Two colours](../docs/assets/03-color-2.png) | ![Three colours](../docs/assets/04-color-3.png) |
 
 | Landforms — volcano and basin | Atmosphere particles |
 |-------------------------------|----------------------|
-| ![Landforms](docs/assets/05-landforms.png) | ![Atmosphere](docs/assets/06-atmosphere.png) |
+| ![Landforms](../docs/assets/05-landforms.png) | ![Atmosphere](../docs/assets/06-atmosphere.png) |
 
 | Digit mapping overlay | Gas giant interior |
 |-----------------------|--------------------|
-| ![Mapping](docs/assets/07-mapping.png) | ![Gas interior](docs/assets/14-interior-gas.jpg) |
+| ![Mapping](../docs/assets/07-mapping.png) | ![Gas interior](../docs/assets/14-interior-gas.jpg) |
 
 **Digit mapping** places each digit of `1208` on its Fibonacci region. The first six screenshots are from an earlier version of the interface; the stone itself is generated the same way.
