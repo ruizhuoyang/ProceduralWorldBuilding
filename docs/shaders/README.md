@@ -58,8 +58,8 @@ Soft round sprites piled on top of each other look like cotton. Here each pixel 
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../assets/surface/column.webp" width="100%" alt="The wisp shader: one column of smoke"><br><sub>The wisp shader: one column of smoke</sub></td>
-<td width="50%"></td>
+<td width="50%" valign="top"><img src="../assets/surface/approach.webp" width="100%" alt="Guide mist along the ground"><br><sub>Guide mist along the ground</sub></td>
+<td width="50%" valign="top"><img src="../assets/surface/column.webp" width="100%" alt="A memory column"><br><sub>A memory column</sub></td>
 </tr>
 </table>
 

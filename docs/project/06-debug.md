@@ -40,16 +40,16 @@ Shows how far each layer moved the ground. **Dominant** colours every point by t
 
 <table>
 <tr>
+<td width="50%" valign="top"><img src="../assets/debug/panel.webp" width="100%" alt="Off: the stone as it is"><br><sub>Off: the stone as it is</sub></td>
 <td width="50%" valign="top"><img src="../assets/debug/dominant.webp" width="100%" alt="Dominant: noise in teal, landforms in purple"><br><sub>Dominant: noise in teal, landforms in purple</sub></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="../assets/debug/digits.webp" width="100%" alt="Digits"><br><sub>Digits</sub></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><img src="../assets/debug/fbm.webp" width="100%" alt="Noise (fBm)"><br><sub>Noise (fBm)</sub></td>
-<td width="50%" valign="top"><img src="../assets/debug/land.webp" width="100%" alt="Landforms: volcanoes pushed out, basin pushed in"><br><sub>Landforms: volcanoes pushed out, basin pushed in</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="../assets/debug/land.webp" width="100%" alt="Landforms: volcanoes pushed out, basin pushed in"><br><sub>Landforms: volcanoes pushed out, basin pushed in</sub></td>
 <td width="50%" valign="top"><img src="../assets/debug/grain.webp" width="100%" alt="Grain: small, but everywhere"><br><sub>Grain: small, but everywhere</sub></td>
-<td width="50%"></td>
 </tr>
 </table>
 
@@ -77,11 +77,9 @@ Draws the points the rules work from: the centre of each digit and the site of e
 <td width="50%" valign="top"><img src="../assets/debug/rules.webp" width="100%" alt="Rules and parameters"><br><sub>Rules and parameters</sub></td>
 <td width="50%" valign="top"><img src="../assets/debug/structure.webp" width="100%" alt="Structure"><br><sub>Structure</sub></td>
 </tr>
-<tr>
-<td width="50%" valign="top"><img src="../assets/debug/cells.webp" width="100%" alt="Structure with cracks on"><br><sub>Structure with cracks on</sub></td>
-<td width="50%"></td>
-</tr>
 </table>
+
+<p align="center"><img src="../assets/debug/cells.webp" width="50%" alt="Structure with cracks on"><br><sub>Structure with cracks on</sub></p>
 
 ## Watch a collision
 

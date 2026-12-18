@@ -34,12 +34,12 @@ Data Fossil has **no agents and no flocking**. Its moving things follow fields o
 
 <table>
 <tr>
+<td width="50%" valign="top"><img src="../../assets/system/formed.webp" width="100%" alt="Planet 1 from space, before landing"><br><sub>Planet 1 from space, before landing</sub></td>
 <td width="50%" valign="top"><img src="../../assets/surface/approach.webp" width="100%" alt="The horizon, with smoke rising behind it"><br><sub>The horizon, with smoke rising behind it</sub></td>
-<td width="50%" valign="top"><img src="../../assets/surface/column.webp" width="100%" alt="A smoke column close up"><br><sub>A smoke column close up</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="../../assets/surface/column.webp" width="100%" alt="A smoke column close up"><br><sub>A smoke column close up</sub></td>
 <td width="50%" valign="top"><img src="../../assets/material/rock.webp" width="100%" alt="Planet materials, placed by distance from the star"><br><sub>Planet materials, placed by distance from the star</sub></td>
-<td width="50%"></td>
 </tr>
 </table>
 

@@ -45,11 +45,11 @@ flowchart LR
 <table>
 <tr>
 <td width="50%" valign="top"><img src="../../assets/fossils/123.webp" width="100%" alt="View: a fossil in space"><br><sub>View: a fossil in space</sub></td>
-<td width="50%" valign="top"><img src="../../assets/stone/axes-on.webp" width="100%" alt="Edit, with Axes and World on"><br><sub>Edit, with Axes and World on</sub></td>
+<td width="50%" valign="top"><img src="../../assets/app/edit.webp" width="100%" alt="The palette that drives the canvas"><br><sub>The palette that drives the canvas</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="../../assets/stone/axes-on.webp" width="100%" alt="Edit, with Axes and World on"><br><sub>Edit, with Axes and World on</sub></td>
 <td width="50%" valign="top"><img src="../../assets/tools/wireframe-on.webp" width="100%" alt="Wireframe: the triangles of the icosphere"><br><sub>Wireframe: the triangles of the icosphere</sub></td>
-<td width="50%"></td>
 </tr>
 </table>
 

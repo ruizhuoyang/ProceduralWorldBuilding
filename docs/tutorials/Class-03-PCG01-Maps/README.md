@@ -44,8 +44,8 @@ The stone's surface is one radius function of direction: digit bumps + 3D fBm + 
 <td width="50%" valign="top"><img src="../../assets/stone/octaves-hi.webp" width="100%" alt="Many octaves"><br><sub>Many octaves</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="../../assets/tools/mapping-off.webp" width="100%" alt="0612 before Show Mapping"><br><sub>0612 before Show Mapping</sub></td>
 <td width="50%" valign="top"><img src="../../assets/tools/mapping-on.webp" width="100%" alt="Show Mapping leads to a digit"><br><sub>Show Mapping leads to a digit</sub></td>
-<td width="50%"></td>
 </tr>
 </table>
 

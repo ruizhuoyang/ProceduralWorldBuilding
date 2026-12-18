@@ -2,12 +2,7 @@
 
 The toolbar at the top right: ways to look at a stone, and one way to break it. [← The stellar system](04-stellar-system.md) · [Making the world](README.md) · Next: [Debug layers →](06-debug.md)
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="../assets/app/toolbar.webp" width="100%" alt="From left to right: wireframe, mapping, crack, particles, spin, debug layers, reset view"><br><sub>From left to right: wireframe, mapping, crack, particles, spin, debug layers, reset view</sub></td>
-<td width="50%"></td>
-</tr>
-</table>
+<p align="center"><img src="../assets/app/toolbar.webp" width="100%" alt="From left to right: wireframe, mapping, crack, particles, spin, debug layers, reset view"><br><sub>From left to right: wireframe, mapping, crack, particles, spin, debug layers, reset view</sub></p>
 
 None of these tools changes the saved stone. Every image on this page is 0612, and the amber frame marks the button being used.
 
@@ -50,12 +45,7 @@ Splits the stone along lines that come from its seed, so the same stone always b
 </tr>
 </table>
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="../assets/tools/reassembled.webp" width="100%" alt="5. Press again: the stone is whole"><br><sub>5. Press again: the stone is whole</sub></td>
-<td width="50%"></td>
-</tr>
-</table>
+<p align="center"><img src="../assets/tools/reassembled.webp" width="50%" alt="5. Press again: the stone is whole"><br><sub>5. Press again: the stone is whole</sub></p>
 
 **How it is computed:** [Voronoi fracture](../algorithms/voronoi-fracture.md)
 

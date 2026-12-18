@@ -30,12 +30,12 @@ There are no creatures and nothing evolves. The slides' vocabulary still fits th
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../../assets/debug/rules.webp" width="100%" alt="Genotype: the rules and the seed"><br><sub>Genotype: the rules and the seed</sub></td>
-<td width="50%" valign="top"><img src="../../assets/stone/digits-generate.webp" width="100%" alt="Phenotype: a stone built from digits"><br><sub>Phenotype: a stone built from digits</sub></td>
+<td width="50%" valign="top"><img src="../../assets/debug/rules.webp" width="100%" alt="Genotype: the rules and the seed of 123"><br><sub>Genotype: the rules and the seed of 123</sub></td>
+<td width="50%" valign="top"><img src="../../assets/fossils/123.webp" width="100%" alt="Phenotype: the stone they build"><br><sub>Phenotype: the stone they build</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../../assets/surface/card.webp" width="100%" alt="Inheritance: a planet still carries the number it absorbed"><br><sub>Inheritance: a planet still carries the number it absorbed</sub></td>
-<td width="50%"></td>
+<td width="50%" valign="top"><img src="../../assets/system/planet-card.webp" width="100%" alt="Inheritance: Planet 1 lists both fossils, 1208 and 666"><br><sub>Inheritance: Planet 1 lists both fossils, 1208 and 666</sub></td>
+<td width="50%" valign="top"><img src="../../assets/surface/card.webp" width="100%" alt="The number it absorbed can still be read"><br><sub>The number it absorbed can still be read</sub></td>
 </tr>
 </table>
 
